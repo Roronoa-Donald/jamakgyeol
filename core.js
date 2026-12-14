@@ -27,7 +27,8 @@ const Jamak = (() => {
       cues = segments.map((x,i) => ({
         start: Math.round(number(x.start,'start')*1000),
         end: Math.round(number(x.end,'end')*1000),
-        text: typeof x.text === 'string' ? x.text.trim() : fail((i+1)+'번 text 누락')
+        text: typeof x.text === 'string' ? x.text.trim() : fail((i+1)+'번 text 누락'),
+        ...(x.words === undefined ? {} : {words:x.words})
       }));
     } else {
       const blocks = s.split(/\n[ \t]*\n+/);
@@ -93,12 +94,33 @@ const Jamak = (() => {
     for (let i=0;i<n;i=next[i]) result.push(units.slice(i,next[i]).join('').trim());
     return result;
   }
+  // Only trust a word track when the whole segment matches. Use the next word's
+  // start as the changeover so the outer interval and continuity are preserved.
+  function wordCuts(c,groups) {
+    if (!Array.isArray(c.words) || !c.words.length) return null;
+    const clean=s=>s.replace(/\s/gu,'');
+    const starts=new Map();
+    let phrase='', previous=c.start;
+    for (const w of c.words) {
+      if (!w || typeof w.word!=='string' || !clean(w.word) ||
+          !Number.isFinite(w.start) || !Number.isFinite(w.end)) return null;
+      const a=Math.round(w.start*1000), b=Math.round(w.end*1000);
+      if (a<previous || b<=a || b>c.end) return null;
+      starts.set(phrase.length,a);
+      phrase+=clean(w.word);
+      previous=b;
+    }
+    if (phrase!==clean(c.text)) return null;
+    let pos=0;
+    const cuts=groups.slice(0,-1).map(g=>{pos+=clean(g).length;return starts.get(pos);});
+    return cuts.every(Number.isSafeInteger) ? cuts : null;
+  }
   function convert(cues, {width=18,rows=2,offset=0,rate=1,keep=false}={}) {
     if (!Number.isInteger(width) || width<4 || width>80) fail('한 줄은 4~80자로 지정하세요.');
     if (![1,2].includes(rows)) fail('줄 수는 1 또는 2입니다.');
     if (!Number.isSafeInteger(offset) || !Number.isFinite(rate) || rate<=0) fail('보정값을 확인하세요.');
     const result = [], warnings = [];
-    let latest = 0;
+    let latest = 0, timed=0, estimated=0;
     for (const [i,c] of cues.entries()) {
       const start = Math.round(c.start*rate)+offset, end = Math.round(c.end*rate)+offset;
       if (start<0 || end<=start || !Number.isSafeInteger(end)) fail((i+1)+'번 시간 보정 범위 초과');
@@ -107,21 +129,33 @@ const Jamak = (() => {
       const lines = keep ? [c.text] : wrap(c.text,width);
       const groups = [];
       for (let j=0;j<lines.length;j+=rows) groups.push(lines.slice(j,j+rows).join('\n'));
+      const cuts=groups.length>1 ? wordCuts(c,groups) : null;
+      if (groups.length>1) {
+        if(cuts) timed++;
+        else {
+          estimated++;
+          if(c.words!==undefined) warnings.push((i+1)+'번 단어 시각이 맞지 않아 글자 수로 나눴습니다.');
+        }
+      }
       const weights = groups.map(g=>glyphs(g.replace(/\s/gu,'')).length);
       const total = weights.reduce((a,b)=>a+b,0);
       let cursor = start, done = 0;
       groups.forEach((g,j)=>{
         done += weights[j];
-        const finish = start + Math.round((end-start)*(done/total));
+        const finish = j===groups.length-1 ? end : cuts ?
+          Math.round(cuts[j]*rate)+offset : start + Math.round((end-start)*(done/total));
         if (finish<=cursor) fail((i+1)+'번 구간이 너무 짧습니다. 원문 유지를 선택하세요.');
-        const id=result.length+1;
-        if (finish-cursor<800) warnings.push(id+'번 결과의 노출 시간이 0.8초 미만입니다.');
-        if (weights[j]*1000 > (finish-cursor)*15) warnings.push(id+'번 결과가 초당 15자를 초과합니다.');
         result.push({start:cursor,end:finish,text:g});
         cursor=finish;
       });
     }
-    return {cues:result,warnings};
+    result.sort((a,b)=>a.start-b.start);
+    result.forEach(({start,end,text},i)=>{
+      if (end-start<800) warnings.push((i+1)+'번 결과의 노출 시간이 0.8초 미만입니다.');
+      if (glyphs(text.replace(/\s/gu,'')).length*1000 > (end-start)*15)
+        warnings.push((i+1)+'번 결과가 초당 15자를 초과합니다.');
+    });
+    return {cues:result,warnings,timed,estimated};
   }
   return {parse,format,convert,wrap,stamp,clock};
 })();

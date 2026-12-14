@@ -22,6 +22,7 @@ try {
     const data = J.format(output.cues,extname(dest).slice(1).toLowerCase());
     fs.writeFileSync(dest,data,{flag:'wx'});
     console.log(cues.length+' → '+output.cues.length+' cues, '+output.warnings.length+' warnings');
+    console.log('Split segments by word timing: '+output.timed+', by length: '+output.estimated);
     for (const w of output.warnings) console.error(w);
   }
 } catch(err) {
