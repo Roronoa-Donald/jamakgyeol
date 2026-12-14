@@ -1,0 +1,10 @@
+node_modules/
+.DS_Store
+.env*
+*.log
+*.mp4
+*.webm
+*.mov
+*.wav
+*.mp3
+/local/

@@ -1,0 +1,10 @@
+{
+  "name": "jamakgyeol",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local Korean subtitle segmentation and timing tools for SRT, WebVTT and Whisper JSON",
+  "main": "core.js",
+  "bin": { "jamakgyeol": "cli.js" },
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test", "bundle": "node bundle.js" }
+}
