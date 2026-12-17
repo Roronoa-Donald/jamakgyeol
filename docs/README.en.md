@@ -2,7 +2,7 @@
 
 Korean subtitle reflow and timing adjustment, locally in a browser or Node.js. Read SRT, plain WebVTT, SAMI (`.smi`) or Whisper JSON in UTF-8, UTF-16 or CP949 (EUC-KR). Export SRT, WebVTT or SAMI as UTF-8. No server, analytics, API key or runtime dependencies.
 
-[Download the standalone HTML](https://github.com/next9112me-png/jamakgyeol/releases/latest/download/jamakgyeol.html) · [한국어](../README.md) · [MIT](../LICENSE)
+**[Open in your browser](https://next9112me-png.github.io/jamakgyeol/)** · [Download the standalone HTML](https://github.com/next9112me-png/jamakgyeol/releases/latest/download/jamakgyeol.html) · [한국어](../README.md) · [MIT](../LICENSE)
 
 ## Browser
 

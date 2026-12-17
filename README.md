@@ -2,13 +2,13 @@
 
 한국어 자막을 읽기 좋은 길이로 나누고 영상에 맞춰 시간을 조정하는 오프라인 도구입니다. SRT, WebVTT, SMI(SAMI), Whisper JSON을 읽고 SRT, WebVTT, SMI로 저장합니다. 오래된 CP949(EUC-KR) 자막 파일도 그대로 열 수 있습니다.
 
-[단일 HTML 다운로드](https://github.com/next9112me-png/jamakgyeol/releases/latest/download/jamakgyeol.html) · [English](docs/README.en.md) · [예제](examples) · [기여 방법](CONTRIBUTING.md)
+**[브라우저에서 바로 열기](https://next9112me-png.github.io/jamakgyeol/)** · [단일 HTML 다운로드](https://github.com/next9112me-png/jamakgyeol/releases/latest/download/jamakgyeol.html) · [English](docs/README.en.md) · [예제](examples) · [기여 방법](CONTRIBUTING.md)
 
 ![자막결에서 비가 그친 오후 예제를 나누는 화면](docs/desktop.png)
 
 ## 1분 안에 시작하기
 
-1. 위의 HTML을 내려받아 최신 Chrome 또는 Edge에서 엽니다. 소스 ZIP을 받았다면 압축을 풀고 `index.html`을 엽니다.
+1. **브라우저에서 바로 열기**를 누르거나, 위의 HTML을 내려받아 최신 Chrome 또는 Edge에서 엽니다. 어느 쪽이든 파일은 내 기기 안에서만 처리됩니다. 소스 ZIP을 받았다면 압축을 풀고 `index.html`을 엽니다.
 2. 예제에서 **한 줄 글자 수**를 18자로, **화면당 줄 수**를 1줄로 설정하고 결과를 비교해 보세요.
 3. **파일 열기**로 자막을 읽거나 원본 영역에 붙여 넣습니다. UTF-8, UTF-16, CP949를 자동으로 구분하며 UTF-8이 아니면 파일 이름 옆에 표시합니다. **영상 열기**로 같은 영상도 불러오면 결과 목록을 눌러 해당 위치를 확인할 수 있습니다.
 4. 자막이 0.3초 일찍 나오면 전체 이동에 `300`을 입력합니다. 시간이 지날수록 오차가 늘면 배율도 조정합니다. 예를 들어 100초 자막이 101초에 나와야 한다면 배율은 `1.01`입니다. 자막끼리 겹치면 **겹침 정리**를 켜서 앞 자막을 다음 자막 시작 시각에 끝냅니다.

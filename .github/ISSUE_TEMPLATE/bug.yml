@@ -1,0 +1,33 @@
+name: 자막이 이상하게 나와요 · Wrong output
+description: 줄바꿈, 분할 시점, 시간 보정, 파일 읽기 문제
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: 실제 고객 영상·미공개 대본·개인정보는 올리지 말고, 문제를 재현하는 짧은 가상 자막을 붙여 주세요. Please use a short synthetic sample.
+  - type: textarea
+    id: input
+    attributes:
+      label: 입력 자막 · Input
+      description: SRT, VTT, SMI 또는 Whisper JSON 일부
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: settings
+    attributes:
+      label: 설정 · Settings
+      placeholder: "한 줄 18자, 2줄, 전체 이동 0, 배율 1, 겹침 정리 꺼짐 / --width 18 --rows 2"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 기대한 결과와 실제 결과 · Expected vs actual
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: 환경 · Environment
+      placeholder: "Chrome 131 / Edge / Node.js 22 / 자막결 v0.2.0"
