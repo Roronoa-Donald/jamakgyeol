@@ -38,7 +38,7 @@ function redraw(){
   $('width').disabled=$('rows').disabled=$('keep').checked;
   try {
     const source=Jamak.parse(raw.value);
-    const opts={keep:$('keep').checked};
+    const opts={keep:$('keep').checked,trim:$('trim').checked};
     for(const k of ['width','rows','offset','rate']) opts[k]=$(k).value==='' ? NaN : Number($(k).value);
     if(opts.keep) {opts.width=18;opts.rows=2;}
     const result=Jamak.convert(source,opts);
@@ -62,7 +62,8 @@ function redraw(){
     $('status').className='';
     $('status').textContent='원본 '+source.length+'개  →  결과 '+output.length+'개'+
       (result.timed ? ' · 단어 시각 적용 '+result.timed+'건' : '')+
-      (result.estimated ? ' · 시간 추정 '+result.estimated+'건' : '');
+      (result.estimated ? ' · 시간 추정 '+result.estimated+'건' : '')+
+      (result.trimmed ? ' · 겹침 정리 '+result.trimmed+'건' : '');
     const warnings=$('warnings');
     warnings.hidden=!result.warnings.length;
     warnings.querySelector('summary').textContent='확인할 항목 '+result.warnings.length+'건';
@@ -74,19 +75,19 @@ function redraw(){
     if(video.hidden) show(0); else sync();
   } catch(e){error(e.message);}
 }
-function loadText(text,name){
+function loadText(text,name,encoding='UTF-8'){
   fileName=name;raw.value=text;
-  $('name').textContent=name;
+  $('name').textContent=encoding==='UTF-8' ? name : name+' · '+encoding+'로 읽음';
   redraw();
 }
 async function read(file){
   if(!file) return;
   try {
-    const text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+    const {text,encoding}=Jamak.decode(await file.arrayBuffer());
     Jamak.parse(text);
-    loadText(text,file.name);
+    loadText(text,file.name,encoding);
   } catch(e) {
-    alert('원본을 유지했습니다. UTF-8 자막 파일을 확인하세요.\n'+e.message);
+    alert('원본을 유지했습니다. 자막 파일을 확인하세요.\n'+e.message);
   }
 }
 $('sample').onclick=()=>loadText(sample,'rain.srt');
@@ -100,7 +101,7 @@ for(const el of document.querySelectorAll('.input input:not([type=file]),.input 
   el.oninput=()=>{clearTimeout(timer);$('save').disabled=true;timer=setTimeout(redraw,150);};
 }
 $('reset').onclick=()=>{
-  $('keep').checked=false;
+  $('keep').checked=$('trim').checked=false;
   for(const [k,v] of Object.entries({width:18,rows:2,offset:0,rate:1})) $(k).value=v;
   redraw();
 };

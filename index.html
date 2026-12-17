@@ -11,13 +11,13 @@
 <header><div class="bar"><div class="brand"><svg viewBox="0 0 36 36" width="36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#175849"/><path d="M8 14h20M8 21h6m6 0h8" stroke="white" stroke-width="3" stroke-linecap="round"/></svg>자막결</div>
 <span class="tag">내 기기에서만 처리</span>
 <div class="push"></div>
-<select id="kind" aria-label="저장 형식"><option value="srt">SRT</option><option value="vtt">WebVTT</option></select>
+<select id="kind" aria-label="저장 형식"><option value="srt">SRT</option><option value="vtt">WebVTT</option><option value="smi">SMI</option></select>
 <button id="save" class="primary">자막 저장 ↓</button></div></header>
 <main>
 <section class="input">
 <div class="tools"><h1>원본 자막</h1><div class="push"></div><button id="sample">예제</button><button id="open">파일 열기</button></div>
-<input id="file" type="file" hidden accept=".srt,.vtt,.json">
-<div id="drop"><textarea aria-label="자막 원문" spellcheck="false" id="raw" placeholder="SRT, VTT, Whisper JSON 파일을 끌어 놓거나 붙여 넣으세요.">1
+<input id="file" type="file" hidden accept=".srt,.vtt,.smi,.sami,.json">
+<div id="drop"><textarea aria-label="자막 원문" spellcheck="false" id="raw" placeholder="SRT, VTT, SMI, Whisper JSON 파일을 끌어 놓거나 붙여 넣으세요.">1
 00:00:00,400 --> 00:00:04,800
 비가 그친 오후, 창문 너머로 골목의 소리가 하나둘 돌아옵니다.
 
@@ -34,12 +34,12 @@
 <label>한 줄 글자 수<input id="width" type="number" min="4" max="80" value="18"></label>
 <label>화면당 줄 수<select id="rows"><option value="2">2줄</option><option value="1">1줄</option></select></label>
 </div>
-<div class="tools"><h2>시간 보정</h2><div class="push"></div><button id="reset">설정 초기화</button></div>
+<div class="tools"><h2>시간 보정</h2><div class="push"></div><label><input type="checkbox" id="trim"> 겹침 정리</label><button id="reset">설정 초기화</button></div>
 <div class="settings">
 <label>전체 이동 (ms)<input id="offset" type="number" step="1" value="0"></label>
 <label>시간 배율<input id="rate" type="number" min="0.000001" step="any" value="1"></label>
 </div>
-<p>+300은 자막을 0.3초 늦춥니다. 배율을 먼저 적용합니다.</p>
+<p>+300은 자막을 0.3초 늦춥니다. 배율을 먼저 적용합니다. 겹침 정리는 앞 자막을 다음 자막이 시작할 때 끝냅니다.</p>
 </section>
 <section>
 <div class="tools"><h2>미리보기</h2><div class="push"></div><button id="remove" hidden>닫기</button><button id="attach">영상 열기</button></div>
@@ -52,7 +52,7 @@
 <p>구간을 누르면 해당 자막으로 이동합니다. 단어 시각이 맞으면 그대로 쓰고, 없거나 맞지 않으면 글자 수로 시간을 나눕니다. 음성은 분석하지 않습니다.</p>
 </section>
 </main>
-<footer>자막결 &nbsp; v0.1.0 &nbsp; · &nbsp; UTF-8 일반 텍스트 전용 &nbsp; · &nbsp; 새로고침 전에 결과를 저장하세요.</footer>
+<footer>자막결 &nbsp; v0.2.0 &nbsp; · &nbsp; UTF-8·CP949 일반 텍스트 &nbsp; · &nbsp; 새로고침 전에 결과를 저장하세요.</footer>
 <script src="core.js"></script>
 <script src="ui.js"></script>
 </body>

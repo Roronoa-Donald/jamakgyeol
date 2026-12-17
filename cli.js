@@ -4,25 +4,30 @@ const fs = require('node:fs');
 const {parseArgs} = require('node:util');
 const {extname} = require('node:path');
 const J = require('./core');
+const usage = 'node cli.js INPUT OUTPUT.srt|.vtt|.smi [--width 18] [--rows 2] [--offset=-250] [--rate 1] [--keep] [--trim]';
 try {
   const {values:v, positionals:[src,dest,...extra]} = parseArgs({
     allowPositionals:true,
     options:{width:{type:'string'},rows:{type:'string'},offset:{type:'string'},
-      rate:{type:'string'},keep:{type:'boolean'},help:{type:'boolean',short:'h'}}
+      rate:{type:'string'},keep:{type:'boolean'},trim:{type:'boolean'},help:{type:'boolean',short:'h'}}
   });
   if (v.help || !src || !dest || extra.length) {
-    console.log('node cli.js INPUT OUTPUT.srt|OUTPUT.vtt [--width 18] [--rows 2] [--offset=-250] [--rate 1] [--keep]');
+    console.log(usage);
     if (!v.help) process.exitCode=1;
   } else {
-    const input = fs.readFileSync(src);
-    const cues = J.parse(new TextDecoder('utf-8',{fatal:true}).decode(input));
-    const options = {keep:v.keep};
+    const ext = extname(dest).slice(1).toLowerCase();
+    const kind = ext === 'sami' ? 'smi' : ext;
+    if (!['srt','vtt','smi'].includes(kind)) throw new Error('출력 파일 확장자는 .srt, .vtt, .smi 중 하나여야 합니다.');
+    const {text, encoding} = J.decode(fs.readFileSync(src));
+    const cues = J.parse(text);
+    const options = {keep:v.keep, trim:v.trim};
     for (const key of ['width','rows','offset','rate']) if (v[key]!==undefined) options[key]=Number(v[key]);
     const output = J.convert(cues,options);
-    const data = J.format(output.cues,extname(dest).slice(1).toLowerCase());
-    fs.writeFileSync(dest,data,{flag:'wx'});
+    fs.writeFileSync(dest,J.format(output.cues,kind),{flag:'wx'});
+    if (encoding !== 'UTF-8') console.log('Read '+encoding+' input, wrote UTF-8');
     console.log(cues.length+' → '+output.cues.length+' cues, '+output.warnings.length+' warnings');
     console.log('Split segments by word timing: '+output.timed+', by length: '+output.estimated);
+    if (v.trim) console.log('Overlaps trimmed: '+output.trimmed);
     for (const w of output.warnings) console.error(w);
   }
 } catch(err) {

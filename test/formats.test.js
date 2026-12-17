@@ -1,0 +1,106 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const {spawnSync} = require('node:child_process');
+const J = require('../core');
+const example = file => path.join(__dirname, '../examples', file);
+const rain = J.parse(fs.readFileSync(example('rain.srt'), 'utf8'));
+
+test('decode UTF-8, UTF-16 and CP949 bytes', () => {
+  assert.deepEqual(J.decode(Buffer.from('﻿자막', 'utf8')), {text:'자막', encoding:'UTF-8'});
+  assert.deepEqual(J.decode(Buffer.from([0xFF, 0xFE, 0x90, 0xC7, 0xC9, 0xB9])), {text:'자막', encoding:'UTF-16LE'});
+  assert.deepEqual(J.decode(new Uint8Array([0xC0, 0xDA, 0xB8, 0xB7]).buffer), {text:'자막', encoding:'CP949'});
+  assert.throws(() => J.decode(Buffer.from([0xC0, 0xFF, 0xFF])), /CP949/);
+});
+
+test('CP949 extension syllables decode correctly or stop with a clear error', () => {
+  // 똠 (8C 63) exists only in the CP949 extension, not in KS X 1001.
+  const bytes = Buffer.from([0xC0, 0xDA, 0x8C, 0x63]);
+  let full = false;
+  try { full = new TextDecoder('euc-kr', {fatal:true}).decode(Buffer.from([0x8C, 0x63])) === '똠'; } catch {}
+  if (full) assert.equal(J.decode(bytes).text, '자똠');
+  else assert.throws(() => J.decode(bytes), /확장 한글/);
+});
+
+test('CP949 SMI example picks the Korean class and strips markup', () => {
+  const {text, encoding} = J.decode(fs.readFileSync(example('rain-cp949.smi')));
+  assert.equal(encoding, 'CP949');
+  const cues = J.parse(text);
+  assert.deepEqual(cues.map(c => [c.start, c.end]), rain.map(c => [c.start, c.end]));
+  assert.equal(cues[0].text, '비가 그친 오후, 창문 너머로\n골목의 소리가 하나둘 돌아옵니다.');
+  assert.equal(cues[1].text, rain[1].text);
+});
+
+test('SMI entities, back-to-back cues, comments and a missing final clear', () => {
+  const cues = J.parse([
+    '<SAMI><BODY><!-- <SYNC Start=1><P>주석 --> ',
+    '<SYNC Start=1000><P Class=KRCC>A&amp;B &#54620;&#xAE00;',
+    '<SYNC Start=2500><p class="krcc">둘째<BR/>줄',
+    '<SYNC Start=4000><P Class=KRCC>&nbsp;',
+    '<SYNC Start=4000><P Class=KRCC>마지막',
+    '</BODY></SAMI>'
+  ].join('\r\n'));
+  assert.deepEqual(cues, [
+    {start:1000, end:2500, text:'A&B 한글'},
+    {start:2500, end:4000, text:'둘째\n줄'},
+    {start:4000, end:7000, text:'마지막'}
+  ]);
+});
+
+test('SMI without classes falls back to the first track', () => {
+  assert.deepEqual(J.parse('<SAMI>\n<SYNC Start=0>가\n<SYNC Start=900>&nbsp;\n'),
+    [{start:0, end:900, text:'가'}]);
+  assert.deepEqual(J.parse('<SAMI><SYNC Start=0><P Class=ENCC>Hi<P Class=JPCC>やあ<SYNC Start=500><P Class=ENCC>&nbsp;'),
+    [{start:0, end:500, text:'Hi'}]);
+});
+
+test('reject SMI without usable syncs', () => {
+  assert.throws(() => J.parse('<SAMI><SYNC End=10>가</SAMI>'), /Start/);
+  assert.throws(() => J.parse('<SAMI><SYNC Start=10>&nbsp;</SAMI>'), /자막이 없습니다/);
+});
+
+test('SMI roundtrip keeps gaps and escapes text', () => {
+  const cues = [...rain, {start:17000, end:18000, text:'1 < 2 & 기호'}];
+  const out = J.format(cues, 'smi');
+  assert.ok(out.startsWith('﻿<SAMI>'));
+  assert.match(out, /1 &lt; 2 &amp; 기호/);
+  assert.equal((out.match(/&nbsp;/g) || []).length, 3);
+  assert.deepEqual(J.parse(out), cues);
+});
+
+test('trim overlaps so one cue is on screen at a time', () => {
+  const source = [
+    {start:0, end:3000, text:'첫 자막'},
+    {start:2000, end:5000, text:'둘째 자막'},
+    {start:2000, end:2600, text:'같은 시각'}
+  ];
+  const kept = J.convert(source);
+  assert.equal(kept.trimmed, 0);
+  assert.match(kept.warnings.join(' '), /겹칩니다/);
+  const out = J.convert(source, {trim:true});
+  assert.equal(out.trimmed, 1);
+  assert.deepEqual(out.cues.map(c => [c.start, c.end]), [[0, 2000], [2000, 5000], [2000, 2600]]);
+  assert.match(out.warnings.join(' '), /같은 시각/);
+  assert.doesNotMatch(out.warnings.join(' '), /원본이 앞 자막과 겹칩니다/);
+});
+
+test('CLI converts CP949 SMI to UTF-8 output and checks the extension', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'jamak-'));
+  t.after(() => fs.rmSync(dir, {recursive:true, force:true}));
+  const cli = path.join(__dirname, '../cli.js');
+  const run = (...args) => spawnSync(process.execPath, [cli, ...args], {encoding:'utf8'});
+  const srt = path.join(dir, 'out.srt');
+  const result = run(example('rain-cp949.smi'), srt, '--keep');
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /CP949/);
+  assert.equal(J.parse(fs.readFileSync(srt, 'utf8'))[2].text, rain[2].text);
+  const sami = path.join(dir, 'out.sami');
+  assert.equal(run(example('rain.srt'), sami, '--trim').status, 0);
+  assert.equal(J.parse(fs.readFileSync(sami, 'utf8')).at(-1).end, 17000);
+  const bad = run(example('rain.srt'), path.join(dir, 'out.txt'));
+  assert.equal(bad.status, 1);
+  assert.match(bad.stderr, /\.smi/);
+});

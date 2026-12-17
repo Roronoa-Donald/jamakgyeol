@@ -1,0 +1,22 @@
+<SAMI>
+<HEAD>
+<TITLE>비가 그친 오후</TITLE>
+<STYLE TYPE="text/css">
+<!--
+P { margin-left:8pt; margin-right:8pt; text-align:center; font-size:20pt; color:white; }
+.KRCC { Name:Korean; lang:ko-KR; SAMIType:CC; }
+.ENCC { Name:English; lang:en-US; SAMIType:CC; }
+-->
+</STYLE>
+</HEAD>
+<BODY>
+<SYNC Start=400><P Class=KRCC>비가 그친 오후, 창문 너머로<br>골목의 소리가 하나둘 돌아옵니다.
+<P Class=ENCC>After the rain, the alley sounds return.
+<SYNC Start=4800><P Class=KRCC>&nbsp;
+<P Class=ENCC>&nbsp;
+<SYNC Start=5000><P Class=KRCC><font color="#ffff99">우산을 접고</font> 천천히 걸어 볼까요? 오래된 빵집을 지나 모퉁이를 돌면 작은 책방이 보입니다.
+<SYNC Start=12200><P Class=KRCC>&nbsp;
+<SYNC Start=12500><P Class=KRCC>오늘은 그곳에서 딱 한 권의 책을 골라 보려고 합니다.
+<SYNC Start=17000><P Class=KRCC>&nbsp;
+</BODY>
+</SAMI>
