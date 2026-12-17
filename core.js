@@ -263,7 +263,13 @@ const Jamak = (() => {
   // A dependent noun (수, 것, 때, 데 …) with an optional particle cannot open a line.
   const DEPENDENT = /^(?:수|것|거|게|걸|건|겁니다|데|때|줄|적|리|뿐|듯|척|채|만큼|대로|뻔|지|중|등|때문)(?:들)?(?:이|가|은|는|을|를|도|만|에|에서|에는|엔|으로|로|이다|입니다|이에요|예요|이죠|죠|라고|라고는|이라고|부터|까지|이나|밖에|처럼|요)?(?:\s|$|[,.?!…])/u;
   const ADNOMINAL = /(?:있는|없는|하는|되는|않는|같은|싶은|라는|다는|이라는|던)$/u;
-  const TOPIC_LIKE = '은는만엔선란간원분천년번전반문산편관신인본';
+  // Final syllables with ㄴ that are far more often a noun or particle than an adnominal
+  // ending, and common nouns whose last syllable is ambiguous (사진 vs 가진).
+  const TOPIC_LIKE = '은는만엔선란간원분천년번전반문산편관신인본건견련론민혼연';
+  const NOUN_N = /^(?:사진|기준|수준|표준|행운|자신|당신|화면|장면|이번|저번|지난번|요즘엔)$/u;
+  // A native numeral and its counter: 한 장, 두 번, 세 시간.
+  const NUMERAL = /(?:^|\s)(?:한|두|세|네|다섯|여섯|일곱|여덟|아홉|열|열한|열두|스무|몇)$/u;
+  const COUNTER = /^(?:장|개|명|분|번|권|잔|살|시|시간|가지|마리|벌|대|곳|군데|달|주|해|층|켤레|병|통|줄|번째)(?:[이가을를은는도만에의째]|에서|으로|씩|이나|밖에|까지|부터)?(?:\s|$|[,.?!…])/u;
   const syllable = ch => { const c = ch.charCodeAt(0) - 0xAC00; return c >= 0 && c < 11172 ? c : -1; };
   // An auxiliary verb stays with the verb it follows: 볶아 줍니다, 알려 드릴게요,
   // 정리해 보겠습니다, 알고 있는, 무리하지 않는, 해야 합니다, 하려고 합니다, 될 것 같아요.
@@ -282,7 +288,7 @@ const Jamak = (() => {
   function adnominal(word) {
     if (ADNOMINAL.test(word)) return true;
     const last = word.slice(-1), c = syllable(last);
-    return Array.from(word).length > 1 && c >= 0 && c % 28 === 4 && !TOPIC_LIKE.includes(last);
+    return Array.from(word).length > 1 && c >= 0 && c % 28 === 4 && !TOPIC_LIKE.includes(last) && !NOUN_N.test(word);
   }
   function penalty(a, b) {
     if (!b) return 0;
@@ -299,6 +305,7 @@ const Jamak = (() => {
     if (auxiliary(word, b)) return 90;
     // A quotation (…다고, …라고) belongs with the verb that reports it.
     if (/(?:다고|라고|냐고|자고)$/u.test(word) && /^(?:밝|말|전|했|합|하|생각|주장|설명|강조|덧붙|물|답|알려)/u.test(b)) return 60;
+    if (NUMERAL.test(a) && COUNTER.test(b)) return 160;
     if (MODIFIER.test(a)) return 60;
     if (adnominal(word)) return 25;
     if (/(?:지만|는데|니까|고|며|면|서|은|는|에서|으로|에게|한테|부터|까지|처럼)$/u.test(a)) return 6;

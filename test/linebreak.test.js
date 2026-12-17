@@ -94,3 +94,12 @@ test('a counted number stays with the next counted number (#5)', () => {
   assert.ok(J.wrap('예배는 오전 11시 30분에 본당에서 시작합니다', 12).some(l => l.includes('11시 30분에')));
   assert.ok(J.wrap('회의는 12월 17일 오후에 열립니다', 8).some(l => l.includes('12월 17일')));
 });
+
+test('nouns ending in ㄴ are not treated as adnominal forms (#1)', () => {
+  // v0.3.0: [오늘 찍은 사진 한 / 장을 보여 드릴게요.]
+  assert.deepEqual(screens('오늘 찍은 사진 한 장을 보여 드릴게요.', 12), [['오늘 찍은', '사진 한 장을'], ['보여 드릴게요.']]);
+  // v0.3.0: [어제 결혼식] [사진 보내 드릴게요]
+  assert.deepEqual(J.wrap('어제 결혼식 사진 보내 드릴게요', 10), ['어제 결혼식 사진', '보내 드릴게요']);
+  // Real adnominal forms still hold on to their noun.
+  assert.deepEqual(J.wrap('제가 가진 사진은 많지 않아요', 10), ['제가 가진 사진은', '많지 않아요']);
+});
