@@ -86,3 +86,11 @@ test('long input stays fast', () => {
   assert.ok(out.cues.length > 10);
   assert.ok(Date.now() - t < 3000);
 });
+
+test('a counted number stays with the next counted number (#5)', () => {
+  // v0.3.0: [오늘 본문은 요한복음 3장 / 16절 말씀입니다]
+  for (const [width, rows] of [[12, 1], [12, 2], [16, 2], [18, 1], [18, 2]])
+    assert.ok(screens('오늘 본문은 요한복음 3장 16절 말씀입니다', width, rows).flat().includes('3장 16절 말씀입니다'), width + 'x' + rows);
+  assert.ok(J.wrap('예배는 오전 11시 30분에 본당에서 시작합니다', 12).some(l => l.includes('11시 30분에')));
+  assert.ok(J.wrap('회의는 12월 17일 오후에 열립니다', 8).some(l => l.includes('12월 17일')));
+});

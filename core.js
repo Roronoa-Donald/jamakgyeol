@@ -290,6 +290,8 @@ const Jamak = (() => {
     if (/[.!?…。？！][”’)]?$/u.test(a)) return 0;
     if (/[,，:;]$/u.test(a)) return 2;
     if (/\d[\d,.]*(?:조|억|만|천|백)?$/u.test(a) && (/^\d/u.test(b) || UNIT.test(b))) return 160;
+    // A counted number followed by another one reads as one unit: 3장 16절, 2시 30분, 12월 17일.
+    if (/\d[년월일장절시분초층동호권부편회차]$/u.test(a) && /^\d/u.test(b)) return 160;
     const word = a.split(' ').pop();
     if (/(?:^|\s)(?:수|줄|적|리)(?:가|도|는|밖에)?$/u.test(a) && /^(?:있|없|않|모르)/u.test(b)) return 120;
     // After an adnominal ending (ㄴ or ㄹ) a dependent noun is part of the same phrase.
