@@ -1,5 +1,13 @@
 # Changes
 
+## 0.3.1 (unreleased)
+
+- Pauses between words lower the cost of breaking there, so Whisper output without punctuation changes screens where the speaker stopped (#6).
+- A counted number stays with the next one: `3장 16절`, `11시 30분`, `12월 17일` (#5).
+- Nouns ending in ㄴ such as 사진 and 기준 are no longer read as adnominal forms, and a native numeral stays with its counter (`한 장`) (#1).
+- Degree adverbs such as 전혀, 정말 and 조금 stay with the predicate after them (#2).
+- The Korean corpus grows to 25 sentences.
+
 ## 0.3.0
 
 - Read more Whisper JSON: OpenAI API `verbose_json` with top-level `words` (with or without `segments`), whisper.cpp `-oj`/`-ojf` (millisecond offsets, sub-word tokens, timing tokens), WhisperX unaligned segments and untimed words, whisper-timestamped `text` word keys and stable-ts `NaN`.
