@@ -154,39 +154,101 @@ const Jamak = (() => {
     ).join('\n\n') + '\n';
   }
 
-  // Prefer spaces and phrase boundaries. Keep counters, auxiliaries and punctuation nearby.
+  // Line breaking without a morphological analyser: a cost for every gap between two
+  // words. a is the text before the gap, b the text after it. Lower is a better break.
+  const UNIT = /^(?:명|개|원|년|월|일|분|초|회|시|대|시간|배|살|번|장|권|층|호|가지|주|억|만|천|백|조|퍼센트|kg|km|cm|mm|m|g|GB|MB|%)/iu;
+  // Determiners, native numerals and short adverbs that belong to the next word.
+  const MODIFIER = /(?:^|\s)(?:새|각|두|세|네|한|몇|이|그|저|첫|모든|어느|무슨|매|총|약|단|딱|및|안|못|잘|더|꼭|좀|제|저희|이런|그런|저런|어떤|여러|온갖|맨|다섯|여섯|일곱|여덟|아홉|열|열한|열두|스무|무려|최대|최소)$/u;
+  // A dependent noun (수, 것, 때, 데 …) with an optional particle cannot open a line.
+  const DEPENDENT = /^(?:수|것|거|게|걸|건|겁니다|데|때|줄|적|리|뿐|듯|척|채|만큼|대로|뻔|지|중|등|때문)(?:들)?(?:이|가|은|는|을|를|도|만|에|에서|에는|엔|으로|로|이다|입니다|이에요|예요|이죠|죠|라고|라고는|이라고|부터|까지|이나|밖에|처럼|요)?(?:\s|$|[,.?!…])/u;
+  const ADNOMINAL = /(?:있는|없는|하는|되는|않는|같은|싶은|라는|다는|이라는|던)$/u;
+  const TOPIC_LIKE = '은는만엔선란간원분천년번전반문산편관신인본';
+  const syllable = ch => { const c = ch.charCodeAt(0) - 0xAC00; return c >= 0 && c < 11172 ? c : -1; };
+  // An auxiliary verb stays with the verb it follows: 볶아 줍니다, 알려 드릴게요,
+  // 정리해 보겠습니다, 알고 있는, 무리하지 않는, 해야 합니다, 하려고 합니다, 될 것 같아요.
+  function auxiliary(word, b) {
+    const last = word.slice(-1);
+    if (/[아어여해워줘봐려겨셔쳐켜펴혀져러써꺼떠돼놔둬춰]$/u.test(word) && (word.length > 1 || /[해써봐]/u.test(last)) &&
+        /^(?:주|줘|줍|줄|준|줬|드리|드릴|드립|드렸|드려|드린|보|봐|봅|볼|본|봤|놓|놔|둬|두|버리|버려|버렸|버린|버릴|있|계시|계세|싶)/u.test(b)) return true;
+    if (/고$/u.test(word) && /^(?:있|계시|계세|싶)/u.test(b)) return true;
+    if (word.length > 1 && /지$/u.test(word) && /^(?:않|못하|못해|못했|못합|마세|말|마)/u.test(b)) return true;
+    if (word.length > 1 && /게$/u.test(word) && /^(?:되|됐|돼|됩|될)/u.test(b)) return true;
+    if (/(?:야|려고)$/u.test(word) && word.length > 1 && /^(?:하|했|합|할|해|돼|됩|되)/u.test(b)) return true;
+    if (/(?:^|\s)(?:것|거|듯|척|모양|편)$/u.test(word) && /^같/u.test(b)) return true;
+    if (/만$/u.test(word) && /^(?:해도|하면|하더라도)/u.test(b)) return true;
+    return false;
+  }
+  function adnominal(word) {
+    if (ADNOMINAL.test(word)) return true;
+    const last = word.slice(-1), c = syllable(last);
+    return Array.from(word).length > 1 && c >= 0 && c % 28 === 4 && !TOPIC_LIKE.includes(last);
+  }
   function penalty(a, b) {
     if (!b) return 0;
     if (/^[,.!?…:;。，？！%)\]}〉」”’]/u.test(b) || /[(\[{〈「“‘]$/u.test(a)) return 600;
     if (/[.!?…。？！][”’)]?$/u.test(a)) return 0;
     if (/[,，:;]$/u.test(a)) return 2;
-    if (/\d$/u.test(a) && /^(?:명|개|원|년|월|일|분|초|회|시|대|시간|kg|km|%)/iu.test(b)) return 160;
-    if (/^(?:수|것|것을|것이|줄|때|등|뿐|듯|중|있다|없다)(?:\s|$|[,.?!])/u.test(b)) return 90;
-    if (/(?:지만|는데|니까|고|며|면|은|는|에서)$/u.test(a)) return 6;
+    if (/\d[\d,.]*(?:조|억|만|천|백)?$/u.test(a) && (/^\d/u.test(b) || UNIT.test(b))) return 160;
+    const word = a.split(' ').pop();
+    if (/(?:^|\s)(?:수|줄|적|리)(?:가|도|는|밖에)?$/u.test(a) && /^(?:있|없|않|모르)/u.test(b)) return 120;
+    // After an adnominal ending (ㄴ or ㄹ) a dependent noun is part of the same phrase.
+    if (DEPENDENT.test(b)) return [4, 8].includes(syllable(word.slice(-1)) % 28) ? 150 : 90;
+    if (auxiliary(word, b)) return 90;
+    // A quotation (…다고, …라고) belongs with the verb that reports it.
+    if (/(?:다고|라고|냐고|자고)$/u.test(word) && /^(?:밝|말|전|했|합|하|생각|주장|설명|강조|덧붙|물|답|알려)/u.test(b)) return 60;
+    if (MODIFIER.test(a)) return 60;
+    if (adnominal(word)) return 25;
+    if (/(?:지만|는데|니까|고|며|면|서|은|는|에서|으로|에게|한테|부터|까지|처럼)$/u.test(a)) return 6;
     return 13;
   }
-  function wrap(text, width) {
+  // Lay text out in screens of up to `rows` lines. A screen break costs more than a line
+  // break, so a screen tends to end where a sentence or clause does.
+  const LINE = 22, SCREEN = 30;
+  function layout(text, width, rows=1) {
     const units = glyphs(line(text));
     const n = units.length;
-    const cost = new Float64Array(n+1);
-    const next = new Int32Array(n);
-    for (let i=n-1;i>=0;i--) {
-      cost[i] = Infinity;
-      if (units[i]===' ') continue;
-      for (let j=i+1; j<=Math.min(n,i+width);j++) {
+    const ink = new Int32Array(n+1);
+    units.forEach((u,i) => { ink[i+1] = ink[i] + (u===' ' ? 0 : 1); });
+    const edge = new Float64Array(n+1);
+    for (let j=1; j<n; j++) if (units[j-1]!==' ') {
+      const k = units[j]===' ' ? j+1 : j;
+      edge[j] = penalty(units.slice(Math.max(0,j-8),j).join(''), units.slice(k,k+8).join('')) + (k===j ? 240 : 0);
+    }
+    const memo = [];
+    const lines = i => {
+      if (memo[i]) return memo[i];
+      const out = memo[i] = [];
+      for (let j=i+1; j<=Math.min(n,i+width); j++) {
         if (units[j-1]===' ') continue;
-        const k = units[j]===' ' ? j+1 : j;
-        const hard = k===j && j<n;
-        const edge = penalty(units.slice(Math.max(i,j-5),j).join(''),units.slice(k,k+5).join(''));
         const slack = width-(j-i);
-        const score = cost[k]+22+slack*slack*(j===n ? .15 : .32)+edge+(hard ? 240 : 0);
-        if (score < cost[i]) { cost[i]=score; next[i]=k; }
+        out.push({j, k:units[j]===' ' ? j+1 : j, cost:LINE+slack*slack*(j===n ? .15 : .32)});
+      }
+      return out;
+    };
+    const cost = new Float64Array(n+1).fill(Infinity), plan = new Array(n+1);
+    cost[n] = 0;
+    // Screens with very little text flash by: each glyph short of the floor costs more.
+    const floor = Math.min(8, Math.floor(width*rows/3));
+    const close = (i, k, base, shape) => {
+      const short = Math.max(0, floor-(ink[k]-ink[i]));
+      const score = base + short*short*8 + (k===n ? 0 : cost[k] + SCREEN + edge[k-(units[k-1]===' ' ? 1 : 0)]*3);
+      if (score < cost[i]) { cost[i] = score; plan[i] = shape; }
+    };
+    for (let i=n-1; i>=0; i--) {
+      if (units[i]===' ') continue;
+      for (const first of lines(i)) {
+        close(i, first.k, first.cost, [[i, first.j]]);
+        if (rows < 2 || first.k >= n) continue;
+        for (const second of lines(first.k))
+          close(i, second.k, first.cost + edge[first.j] + second.cost, [[i, first.j], [first.k, second.j]]);
       }
     }
-    const result = [];
-    for (let i=0;i<n;i=next[i]) result.push(units.slice(i,next[i]).join('').trim());
-    return result;
+    const screens = [];
+    for (let i=0; i<n; i=plan[i].at(-1)[1] + (units[plan[i].at(-1)[1]]===' ' ? 1 : 0))
+      screens.push(plan[i].map(([a,b]) => units.slice(a,b).join('')));
+    return screens;
   }
+  const wrap = (text, width, rows=1) => layout(text, width, rows).flat();
   // Only trust a word track when the whole segment matches. Use the next word's
   // start as the changeover so the outer interval and continuity are preserved.
   function wordCuts(c,groups) {
@@ -219,9 +281,7 @@ const Jamak = (() => {
       if (start<0 || end<=start || !Number.isSafeInteger(end)) fail((i+1)+'번 시간 보정 범위 초과');
       if (start<latest && !trim) warnings.push((i+1)+'번 원본이 앞 자막과 겹칩니다.');
       latest = Math.max(latest,end);
-      const lines = keep ? [c.text] : wrap(c.text,width);
-      const groups = [];
-      for (let j=0;j<lines.length;j+=rows) groups.push(lines.slice(j,j+rows).join('\n'));
+      const groups = keep ? [c.text] : layout(c.text,width,rows).map(s=>s.join('\n'));
       const cuts=groups.length>1 ? wordCuts(c,groups) : null;
       if (groups.length>1) {
         if(cuts) timed++;

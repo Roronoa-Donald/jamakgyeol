@@ -1,0 +1,88 @@
+'use strict';
+// Korean line and screen breaking. Each rule test records the v0.2.0 output it replaces.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const J = require('../core');
+const corpus = require('./ko-corpus.json');
+const screens = (text, width, rows=2) =>
+  J.convert([{start:0, end:10000, text}], {width, rows}).cues.map(c => c.text.split('\n'));
+
+test('dependent nouns stay after the word they depend on', () => {
+  // v0.2.0: [오늘은 집에서 간단하게 만들 수 / 있는 김치찌개 레시피를 알려] [드리겠습니다.]
+  assert.deepEqual(screens('오늘은 집에서 간단하게 만들 수 있는 김치찌개 레시피를 알려 드리겠습니다.', 18),
+    [['오늘은 집에서 간단하게'], ['만들 수 있는 김치찌개 레시피를', '알려 드리겠습니다.']]);
+  // v0.2.0: [구독과 좋아요는 영상을 만드는 / 데 정말 큰 힘이 됩니다.]
+  assert.deepEqual(screens('구독과 좋아요는 영상을 만드는 데 정말 큰 힘이 됩니다.', 16),
+    [['구독과 좋아요는'], ['영상을 만드는 데 정말', '큰 힘이 됩니다.']]);
+  // v0.2.0: [제가 처음 이 일을 시작했을 / 때만 해도 이런 날이 올] [거라고는 상상도 못 했어요.]
+  assert.deepEqual(screens('제가 처음 이 일을 시작했을 때만 해도 이런 날이 올 거라고는 상상도 못 했어요.', 16),
+    [['제가 처음 이 일을', '시작했을 때만 해도'], ['이런 날이 올 거라고는', '상상도 못 했어요.']]);
+  // v0.2.0: [운동을 꾸준히 하려면 / 처음부터 너무 무리하지 않는] [게 중요해요.]
+  assert.deepEqual(screens('운동을 꾸준히 하려면 처음부터 너무 무리하지 않는 게 중요해요.', 16),
+    [['운동을 꾸준히 하려면 처음부터'], ['너무 무리하지 않는 게', '중요해요.']]);
+});
+
+test('auxiliary verbs stay with the main verb', () => {
+  // v0.2.0: … [하얗게 될 때까지 볶아 / 줍니다.]
+  assert.deepEqual(screens('먼저 냄비에 식용유를 두르고 돼지고기를 넣어서 겉면이 하얗게 될 때까지 볶아 줍니다.', 16),
+    [['먼저 냄비에 식용유를 두르고', '돼지고기를 넣어서'], ['겉면이 하얗게 될 때까지', '볶아 줍니다.']]);
+  for (const [text, joined] of [
+    ['오늘 배운 내용을 다시 한번 짧게 정리해 보겠습니다.', '정리해 보겠습니다.'],
+    ['우리가 흔히 알고 있는 상식 중에 사실과 다른 것들이 있어요.', '알고 있는'],
+    ['처음부터 너무 무리하지 않는 편이 좋다고 생각합니다.', '무리하지 않는'],
+    ['이번 주 안에 반드시 제출해야 합니다.', '제출해야 합니다.']
+  ]) for (const width of [11, 13, 15]) for (const rows of [1, 2])
+    assert.ok(screens(text, width, rows).flat().some(l => l.includes(joined)), joined + ' @' + width + 'x' + rows);
+});
+
+test('determiners, numerals and short adverbs stay with the next word', () => {
+  // v0.2.0: [지난해 매출은 약 3억 / 5천만 원으로 전년보다] [12% 증가했습니다.]
+  assert.deepEqual(screens('지난해 매출은 약 3억 5천만 원으로 전년보다 12% 증가했습니다.', 16),
+    [['지난해 매출은', '약 3억 5천만 원으로'], ['전년보다 12% 증가했습니다.']]);
+  // v0.2.0: [… 금요일 저녁 일곱 시에 새] [영상이 올라옵니다.]
+  assert.deepEqual(screens('저희 채널에서는 매주 화요일과 금요일 저녁 일곱 시에 새 영상이 올라옵니다.', 16),
+    [['저희 채널에서는 매주 화요일과'], ['금요일 저녁 일곱 시에', '새 영상이 올라옵니다.']]);
+  // v0.2.0: [비행기가 예정보다 두 / 시간이나 늦게 도착해서 숙소에] [밤늦게 들어갔어요.]
+  assert.deepEqual(screens('비행기가 예정보다 두 시간이나 늦게 도착해서 숙소에 밤늦게 들어갔어요.', 16),
+    [['비행기가 예정보다', '두 시간이나 늦게 도착해서'], ['숙소에 밤늦게 들어갔어요.']]);
+  // v0.2.0: [혹시 이 부분이 잘 / 이해가 안 되시는 분들은] …
+  assert.deepEqual(screens('혹시 이 부분이 잘 이해가 안 되시는 분들은 댓글로 질문을 남겨 주세요.', 16),
+    [['혹시 이 부분이 잘 이해가', '안 되시는 분들은'], ['댓글로 질문을 남겨 주세요.']]);
+});
+
+test('screens end at sentences and clauses, not on a stranded word', () => {
+  // v0.2.0: [네. 맞아요. 그래서 오늘은 / 그 이야기를 해 보려고] [합니다. 준비되셨나요?]
+  assert.deepEqual(screens('네. 맞아요. 그래서 오늘은 그 이야기를 해 보려고 합니다. 준비되셨나요?', 16),
+    [['네. 맞아요. 그래서', '오늘은 그 이야기를'], ['해 보려고 합니다.', '준비되셨나요?']]);
+  // v0.2.0: [서울시는 다음 달부터 심야 버스 / 노선을 열두 개 더 늘린다고] [밝혔습니다.]
+  for (const width of [18, 20])
+    assert.deepEqual(screens('서울시는 다음 달부터 심야 버스 노선을 열두 개 더 늘린다고 밝혔습니다.', width),
+      [['서울시는 다음 달부터'], ['심야 버스 노선을 열두 개', '더 늘린다고 밝혔습니다.']]);
+});
+
+test('an adnominal word prefers to stay with its noun', () => {
+  // v0.2.0: [할머니께서 직접 담그신 된장으로 끓인 / 국은 그 맛이 전혀 달랐어요.]
+  assert.deepEqual(screens('할머니께서 직접 담그신 된장으로 끓인 국은 그 맛이 전혀 달랐어요.', 20),
+    [['할머니께서 직접 담그신 된장으로', '끓인 국은 그 맛이 전혀 달랐어요.']]);
+});
+
+test('one-row wrap keeps its public shape', () => {
+  assert.deepEqual(J.wrap('비가 내리고 바람이 분다.', 7), ['비가 내리고', '바람이 분다.']);
+  assert.deepEqual(J.wrap('비가 내리고 바람이 분다.', 7, 2), ['비가 내리고', '바람이 분다.']);
+});
+
+test('Korean corpus snapshot', () => {
+  assert.ok(corpus.sentences.length >= 20);
+  for (const {text, w16, w18} of corpus.sentences) {
+    assert.deepEqual(screens(text, 16).map(s => s.join('\n')), w16, text);
+    assert.deepEqual(screens(text, 18).map(s => s.join('\n')), w18, text);
+  }
+});
+
+test('long input stays fast', () => {
+  const text = corpus.sentences.map(s => s.text).join(' ').repeat(6);
+  const t = Date.now();
+  const out = J.convert([{start:0, end:600000, text}], {width:40, rows:2});
+  assert.ok(out.cues.length > 10);
+  assert.ok(Date.now() - t < 3000);
+});
