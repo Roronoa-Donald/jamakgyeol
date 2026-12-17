@@ -99,7 +99,10 @@ drop.ondragover=e=>{e.preventDefault();drop.classList.add('over');};
 drop.ondragleave=()=>drop.classList.remove('over');
 drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');read(e.dataTransfer.files[0]);};
 for(const el of document.querySelectorAll('.input input:not([type=file]),.input select,textarea')){
-  el.oninput=()=>{clearTimeout(timer);$('save').disabled=true;timer=setTimeout(redraw,150);};
+  el.oninput=()=>{
+    if(el===raw && !$('name').textContent.endsWith(' · 수정됨')) $('name').textContent+=' · 수정됨';
+    clearTimeout(timer);$('save').disabled=true;timer=setTimeout(redraw,150);
+  };
 }
 $('reset').onclick=()=>{
   $('keep').checked=$('trim').checked=false;
