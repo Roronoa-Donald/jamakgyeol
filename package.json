@@ -1,10 +1,10 @@
 {
   "name": "jamakgyeol",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "license": "MIT",
   "repository": "github:next9112me-png/jamakgyeol",
-  "description": "Local Korean subtitle segmentation and timing tools for SRT, WebVTT and Whisper JSON",
+  "description": "Local Korean subtitle segmentation and timing tools for SRT, WebVTT, SMI and Whisper JSON",
   "main": "core.js",
   "bin": { "jamakgyeol": "cli.js" },
   "engines": { "node": ">=20" },
