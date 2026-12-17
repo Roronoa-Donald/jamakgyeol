@@ -38,8 +38,9 @@
 <div class="settings">
 <label>전체 이동 (ms)<input id="offset" type="number" step="1" value="0"></label>
 <label>시간 배율<input id="rate" type="number" min="0.000001" step="any" value="1"></label>
+<label>최소 표시 (ms)<input id="minDuration" type="number" min="0" max="10000" step="100" value="0"></label>
 </div>
-<p>+300은 자막을 0.3초 늦춥니다. 배율을 먼저 적용합니다. 겹침 정리는 앞 자막을 다음 자막이 시작할 때 끝냅니다.</p>
+<p>+300은 자막을 0.3초 늦춥니다. 배율을 먼저 적용합니다. 겹침 정리는 앞 자막을 다음 자막이 시작할 때 끝냅니다. 최소 표시를 1000으로 두면 1초보다 짧은 자막을 다음 자막 직전까지 늘립니다.</p>
 </section>
 <section>
 <div class="tools"><h2>미리보기</h2><div class="push"></div><button id="remove" hidden>닫기</button><button id="attach">영상 열기</button></div>

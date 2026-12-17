@@ -375,10 +375,11 @@ const Jamak = (() => {
     const cuts = groups.slice(0,-1).map(g => { pos += letters(g).length; return starts.get(pos); });
     return cuts.every(t => Number.isSafeInteger(t) && t > last && t < c.end && (last = t)) ? cuts : null;
   }
-  function convert(cues, {width=18,rows=2,offset=0,rate=1,keep=false,trim=false}={}) {
+  function convert(cues, {width=18,rows=2,offset=0,rate=1,keep=false,trim=false,minDuration=0}={}) {
     if (!Number.isInteger(width) || width<4 || width>80) fail('한 줄은 4~80자로 지정하세요.');
     if (![1,2].includes(rows)) fail('줄 수는 1 또는 2입니다.');
     if (!Number.isSafeInteger(offset) || !Number.isFinite(rate) || rate<=0) fail('보정값을 확인하세요.');
+    if (!Number.isInteger(minDuration) || minDuration<0 || minDuration>10000) fail('최소 표시 시간은 0~10000ms로 지정하세요.');
     const result = [], warnings = [];
     let latest = 0, timed=0, estimated=0;
     for (const [i,c] of cues.entries()) {
@@ -416,12 +417,19 @@ const Jamak = (() => {
       if (next.start>c.start) { c.end=next.start; trimmed++; }
       else warnings.push((i+1)+'번 결과가 다음 자막과 같은 시각에 시작해 겹침을 정리하지 못했습니다.');
     });
+    // Optional floor: lengthen a short cue into the silence after it, never into the next cue.
+    let extended=0;
+    if (minDuration) result.forEach((c,i)=>{
+      const next=result[i+1];
+      const limit=Math.min(c.start+minDuration, next ? next.start : Infinity);
+      if (c.end-c.start<minDuration && limit>c.end) { c.end=limit; extended++; }
+    });
     result.forEach(({start,end,text},i)=>{
       if (end-start<800) warnings.push((i+1)+'번 결과의 노출 시간이 0.8초 미만입니다.');
       if (glyphs(text.replace(/\s/gu,'')).length*1000 > (end-start)*15)
         warnings.push((i+1)+'번 결과가 초당 15자를 초과합니다.');
     });
-    return {cues:result,warnings,timed,estimated,trimmed};
+    return {cues:result,warnings,timed,estimated,trimmed,extended};
   }
   return {decode,parse,format,convert,wrap,stamp,clock};
 })();

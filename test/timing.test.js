@@ -30,3 +30,18 @@ test('overlapping source segments remain ordered after splitting',()=>{
   const out=J.convert([...source,{start:500,end:1200,text:'겹침'}],options);
   assert.deepEqual(J.parse(J.format(out.cues)),out.cues);
 });
+test('minimum duration lengthens short cues into the following silence only',()=>{
+  const src=[
+    {start:0,end:300,text:'네.'},
+    {start:2000,end:2400,text:'아.'},
+    {start:2600,end:5000,text:'그래서 시작합니다.'},
+    {start:9000,end:9200,text:'끝.'}
+  ];
+  const out=J.convert(src,{minDuration:1000});
+  assert.equal(out.extended,3);
+  assert.deepEqual(out.cues.map(c=>[c.start,c.end]),[[0,1000],[2000,2600],[2600,5000],[9000,10000]]);
+  // The cue that could only reach 0.6 s is still reported.
+  assert.deepEqual(out.warnings.filter(w=>/0\.8초/.test(w)),['2번 결과의 노출 시간이 0.8초 미만입니다.']);
+  assert.equal(J.convert(src).extended,0);
+  for(const bad of [-1,0.5,10001,NaN]) assert.throws(()=>J.convert(src,{minDuration:bad}),/최소 표시/);
+});

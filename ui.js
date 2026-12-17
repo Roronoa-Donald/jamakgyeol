@@ -39,7 +39,7 @@ function redraw(){
   try {
     const source=Jamak.parse(raw.value);
     const opts={keep:$('keep').checked,trim:$('trim').checked};
-    for(const k of ['width','rows','offset','rate']) opts[k]=$(k).value==='' ? NaN : Number($(k).value);
+    for(const k of ['width','rows','offset','rate','minDuration']) opts[k]=$(k).value==='' ? NaN : Number($(k).value);
     if(opts.keep) {opts.width=18;opts.rows=2;}
     const result=Jamak.convert(source,opts);
     output=result.cues;
@@ -63,7 +63,8 @@ function redraw(){
     $('status').textContent='원본 '+source.length+'개  →  결과 '+output.length+'개'+
       (result.timed ? ' · 단어 시각 적용 '+result.timed+'건' : '')+
       (result.estimated ? ' · 시간 추정 '+result.estimated+'건' : '')+
-      (result.trimmed ? ' · 겹침 정리 '+result.trimmed+'건' : '');
+      (result.trimmed ? ' · 겹침 정리 '+result.trimmed+'건' : '')+
+      (result.extended ? ' · 최소 표시 '+result.extended+'건' : '');
     const warnings=$('warnings');
     warnings.hidden=!result.warnings.length;
     warnings.querySelector('summary').textContent='확인할 항목 '+result.warnings.length+'건';
@@ -102,7 +103,7 @@ for(const el of document.querySelectorAll('.input input:not([type=file]),.input 
 }
 $('reset').onclick=()=>{
   $('keep').checked=$('trim').checked=false;
-  for(const [k,v] of Object.entries({width:18,rows:2,offset:0,rate:1})) $(k).value=v;
+  for(const [k,v] of Object.entries({width:18,rows:2,offset:0,rate:1,minDuration:0})) $(k).value=v;
   redraw();
 };
 $('save').onclick=()=>{
