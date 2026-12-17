@@ -115,7 +115,9 @@ test('pauses between words make cheaper break points (#6)', () => {
   for (const width of [12, 16, 18, 20])
     assert.deepEqual(J.convert(cues, {width, rows:2}).cues.map(c => c.start), [0, 3700], 'width ' + width);
   // Without timing the same text has no reason to break there.
-  assert.notDeepEqual(J.convert([{start:0, end:5600, text}], {width:18, rows:1}).cues.map(c => c.text)[1], '3장 16절 말씀입니다');
+  const timed = J.convert(cues, {width:18, rows:2}).cues.map(c => c.text);
+  assert.deepEqual(timed, ['오늘 본문은 요한복음\n3장 16절 말씀입니다', '다 같이 한 목소리로 읽겠습니다']);
+  assert.notDeepEqual(J.convert([{start:0, end:5600, text}], {width:18, rows:2}).cues.map(c => c.text), timed);
   // A pause never splits an auxiliary verb from its verb.
   const aux = J.parse(JSON.stringify({segments:[{start:0, end:3, text:'고기를 노릇하게 볶아 줍니다', words:[
     {word:'고기를', start:0, end:0.5}, {word:'노릇하게', start:0.6, end:1.2}, {word:'볶아', start:1.3, end:1.6}, {word:'줍니다', start:2.6, end:3}]}]}));

@@ -12,8 +12,9 @@ test('dependent nouns stay after the word they depend on', () => {
   assert.deepEqual(screens('오늘은 집에서 간단하게 만들 수 있는 김치찌개 레시피를 알려 드리겠습니다.', 18),
     [['오늘은 집에서 간단하게'], ['만들 수 있는 김치찌개 레시피를', '알려 드리겠습니다.']]);
   // v0.2.0: [구독과 좋아요는 영상을 만드는 / 데 정말 큰 힘이 됩니다.]
+  // v0.3.0: [구독과 좋아요는] [영상을 만드는 데 정말 / 큰 힘이 됩니다.]
   assert.deepEqual(screens('구독과 좋아요는 영상을 만드는 데 정말 큰 힘이 됩니다.', 16),
-    [['구독과 좋아요는'], ['영상을 만드는 데 정말', '큰 힘이 됩니다.']]);
+    [['구독과 좋아요는'], ['영상을 만드는 데', '정말 큰 힘이 됩니다.']]);
   // v0.2.0: [제가 처음 이 일을 시작했을 / 때만 해도 이런 날이 올] [거라고는 상상도 못 했어요.]
   assert.deepEqual(screens('제가 처음 이 일을 시작했을 때만 해도 이런 날이 올 거라고는 상상도 못 했어요.', 16),
     [['제가 처음 이 일을', '시작했을 때만 해도'], ['이런 날이 올 거라고는', '상상도 못 했어요.']]);
@@ -93,6 +94,17 @@ test('a counted number stays with the next counted number (#5)', () => {
     assert.ok(screens('오늘 본문은 요한복음 3장 16절 말씀입니다', width, rows).flat().includes('3장 16절 말씀입니다'), width + 'x' + rows);
   assert.ok(J.wrap('예배는 오전 11시 30분에 본당에서 시작합니다', 12).some(l => l.includes('11시 30분에')));
   assert.ok(J.wrap('회의는 12월 17일 오후에 열립니다', 8).some(l => l.includes('12월 17일')));
+});
+
+test('degree adverbs stay with the predicate (#2)', () => {
+  // v0.3.0: [할머니께서 직접 담그신 된장으로] [끓인 국은 그 맛이 전혀 / 달랐어요.]
+  assert.deepEqual(screens('할머니께서 직접 담그신 된장으로 끓인 국은 그 맛이 전혀 달랐어요.', 18),
+    [['할머니께서 직접 담그신', '된장으로 끓인 국은'], ['그 맛이 전혀 달랐어요.']]);
+  // v0.3.0: [… 만들 때는 설탕을 조금 / 줄이는 것이 좋습니다.]
+  assert.deepEqual(screens('아이들이 좋아하는 간식을 만들 때는 설탕을 조금 줄이는 것이 좋습니다.', 16),
+    [['아이들이 좋아하는 간식을'], ['만들 때는 설탕을', '조금 줄이는 것이 좋습니다.']]);
+  for (const width of [8, 10, 12])
+    assert.ok(J.wrap('그때 결과는 전혀 달랐어요.', width).includes('전혀 달랐어요.'), 'width ' + width);
 });
 
 test('nouns ending in ㄴ are not treated as adnominal forms (#1)', () => {

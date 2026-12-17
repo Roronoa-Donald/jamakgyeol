@@ -260,9 +260,11 @@ const Jamak = (() => {
   const UNIT = /^(?:명|개|원|년|월|일|분|초|회|시|대|시간|배|살|번|장|권|층|호|가지|주|억|만|천|백|조|퍼센트|kg|km|cm|mm|m|g|GB|MB|%)/iu;
   // Determiners, native numerals and short adverbs that belong to the next word.
   const MODIFIER = /(?:^|\s)(?:새|각|두|세|네|한|몇|이|그|저|첫|다|모든|어느|무슨|매|총|약|단|딱|및|안|못|잘|더|꼭|좀|제|저희|이런|그런|저런|어떤|여러|온갖|맨|다섯|여섯|일곱|여덟|아홉|열|열한|열두|스무|무려|최대|최소)$/u;
+  // Degree and negative adverbs lean on the predicate after them: 전혀 / 달랐어요 reads badly.
+  const ADVERB = /(?:^|\s)(?:전혀|별로|결코|절대|절대로|너무|정말|진짜|아주|매우|몹시|무척|가장|제일|훨씬|더욱|꽤|상당히|거의|조금|많이|자주|항상|이미|아직|벌써|다시|같이|함께|미리|곧|바로|그냥|계속)$/u;
   // A dependent noun (수, 것, 때, 데 …) with an optional particle cannot open a line.
   const DEPENDENT = /^(?:수|것|거|게|걸|건|겁니다|데|때|줄|적|리|뿐|듯|척|채|만큼|대로|뻔|지|중|등|때문)(?:들)?(?:이|가|은|는|을|를|도|만|에|에서|에는|엔|으로|로|이다|입니다|이에요|예요|이죠|죠|라고|라고는|이라고|부터|까지|이나|밖에|처럼|요)?(?:\s|$|[,.?!…])/u;
-  const ADNOMINAL = /(?:있는|없는|하는|되는|않는|같은|싶은|라는|다는|이라는|던)$/u;
+  const ADNOMINAL = /(?:있는|없는|하는|되는|않는|같은|싶은|라는|다는|이라는|던|(?:^|\s)(?:큰|긴|센|흰|빈|쓴|헌|싼|짠|찬|단|뜬|든|된|온|간|난|본|준|한))$/u;
   // Final syllables with ㄴ that are far more often a noun or particle than an adnominal
   // ending, and common nouns whose last syllable is ambiguous (사진 vs 가진).
   const TOPIC_LIKE = '은는만엔선란간원분천년번전반문산편관신인본건견련론민혼연';
@@ -307,6 +309,7 @@ const Jamak = (() => {
     if (/(?:다고|라고|냐고|자고)$/u.test(word) && /^(?:밝|말|전|했|합|하|생각|주장|설명|강조|덧붙|물|답|알려)/u.test(b)) return 60;
     if (NUMERAL.test(a) && COUNTER.test(b)) return 160;
     if (MODIFIER.test(a)) return 60;
+    if (ADVERB.test(a)) return 40;
     if (adnominal(word)) return 25;
     if (/(?:지만|는데|니까|고|며|면|서|은|는|에서|으로|에게|한테|부터|까지|처럼)$/u.test(a)) return 6;
     return 13;
