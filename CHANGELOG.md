@@ -1,5 +1,14 @@
 # Changes
 
+## 0.3.0 (unreleased)
+
+- Read more Whisper JSON: OpenAI API `verbose_json` with top-level `words` (with or without `segments`), whisper.cpp `-oj`/`-ojf` (millisecond offsets, sub-word tokens, timing tokens), WhisperX unaligned segments and untimed words, whisper-timestamped `text` word keys and stable-ts `NaN`.
+- Word timing now matches on letters and digits, so punctuation differences between words and segment text no longer fall back to character estimates.
+- Korean line breaking keeps dependent nouns, auxiliary verbs, determiners, numerals and reported speech with the words they belong to.
+- Two-line screens are laid out together with the lines, so a screen ends at a sentence or clause instead of stranding one word.
+- Minimum display time (`--min-duration`, 최소 표시) lengthens short cues into the following silence.
+- Synthetic examples for each Whisper format and a 22-sentence Korean corpus as regression tests.
+
 ## 0.2.0
 
 - Read CP949 (EUC-KR) and UTF-16 caption files in the browser and CLI. The file label shows the detected encoding.
