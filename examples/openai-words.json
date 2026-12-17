@@ -1,0 +1,25 @@
+{
+  "task": "transcribe", "language": "korean", "duration": 12.5,
+  "text": "오늘은 집에서 간단하게 만들 수 있는 김치찌개를 알려 드릴게요. 먼저 돼지고기 200g을 넣고 겉면이 하얗게 될 때까지 볶아 줍니다.",
+  "words": [
+    {"word":"오늘은","start":0.52,"end":0.98},
+    {"word":"집에서","start":1.04,"end":1.55},
+    {"word":"간단하게","start":1.62,"end":2.3},
+    {"word":"만들","start":2.36,"end":2.71},
+    {"word":"수","start":2.74,"end":2.86},
+    {"word":"있는","start":2.9,"end":3.18},
+    {"word":"김치찌개를","start":3.25,"end":3.94},
+    {"word":"알려","start":4.02,"end":4.37},
+    {"word":"드릴게요","start":4.41,"end":4.86},
+    {"word":"먼저","start":5.4,"end":5.71},
+    {"word":"돼지고기","start":5.8,"end":6.52},
+    {"word":"200g을","start":6.6,"end":7.48},
+    {"word":"넣고","start":7.55,"end":7.9},
+    {"word":"겉면이","start":9.1,"end":9.55},
+    {"word":"하얗게","start":9.61,"end":10.02},
+    {"word":"될","start":10.08,"end":10.29},
+    {"word":"때까지","start":10.33,"end":10.86},
+    {"word":"볶아","start":10.95,"end":11.32},
+    {"word":"줍니다","start":11.38,"end":12.3}
+  ]
+}

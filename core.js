@@ -5,6 +5,7 @@ const Jamak = (() => {
   const glyphs = text => Array.from(segmenter.segment(text), x => x.segment);
   const line = s => s.replace(/\s+/gu, ' ').trim();
   const fail = msg => { throw new Error(msg); };
+  const letters = s => s.replace(/[^\p{L}\p{N}]/gu, '');
   const number = (v, label) => Number.isFinite(v) ? v : fail(label + ' 값을 확인하세요.');
   function clock(value) {
     const m = /^(?:(\d{2,}):)?([0-5]\d):([0-5]\d)[,.](\d{3})$/.exec(value);
@@ -24,6 +25,10 @@ const Jamak = (() => {
     if (b[0]===0xFF && b[1]===0xFE) return {text:read('utf-16le'), encoding:'UTF-16LE'};
     if (b[0]===0xFE && b[1]===0xFF) return {text:read('utf-16be'), encoding:'UTF-16BE'};
     try { return {text:read('utf-8'), encoding:'UTF-8'}; } catch {}
+    // whisper.cpp before 1.9.6 could cut a Korean token mid-character in -ojf JSON.
+    // JSON is UTF-8 by definition, so replace the broken bytes instead of guessing CP949.
+    const first = b.find(x => ![0x20, 0x09, 0x0A, 0x0D].includes(x));
+    if (first === 0x7B || first === 0x5B) return {text:read('utf-8', false), encoding:'UTF-8(깨진 바이트 대체)'};
     let text;
     try { text = read('euc-kr'); } catch {
       fail('UTF-8, UTF-16 또는 CP949(EUC-KR) 텍스트 파일만 읽을 수 있습니다.');
@@ -94,21 +99,117 @@ const Jamak = (() => {
       return [{start:x.time, end:next ? next.time : x.time + SMI_TAIL, text:x.text}];
     });
   }
+  // Whisper-family JSON. Times stay in seconds on word lists, as Whisper writes them.
+  // openai/whisper, faster-whisper wrappers, WhisperX, stable-ts: segments[] with words[].
+  // whisper-timestamped: words keyed "text". OpenAI API verbose_json: top-level words[].
+  // whisper.cpp -oj/-ojf: transcription[] in milliseconds, with tokens[] for -ojf.
+  const GAP = 1500;
+  function whisper(s) {
+    let json;
+    try { json = JSON.parse(s); } catch (err) {
+      // stable-ts writes bare NaN for missing values.
+      try { json = JSON.parse(s.replace(/([:,[]\s*)-?(?:NaN|Infinity)(?=\s*[,}\]])/g, '$1null')); } catch { throw err; }
+    }
+    if (Array.isArray(json)) return segmentsOf(json);
+    if (!json || typeof json !== 'object') fail('Whisper JSON 형식이 아닙니다.');
+    if (Array.isArray(json.transcription)) return transcription(json.transcription);
+    const words = Array.isArray(json.words) && json.words.length ? json.words : null;
+    if (Array.isArray(json.segments) && json.segments.length) {
+      const cues = segmentsOf(json.segments);
+      if (words && !cues.some(c => c.words)) attach(cues, words.map(word));
+      return cues;
+    }
+    if (words) return fromWords(words.map(word), json.text);
+    if (Array.isArray(json.segments)) return [];
+    fail('Whisper segments 배열이 필요합니다.');
+  }
+  const word = w => w && typeof w === 'object' ? {word:typeof w.word === 'string' ? w.word : w.text, start:w.start, end:w.end} : w;
+  function segmentsOf(list) {
+    return list.flatMap((x,i) => {
+      const text = typeof x?.text === 'string' ? x.text.trim() : fail((i+1)+'번 text 누락');
+      if (!text) return [];
+      const cue = {start:Math.round(number(x.start,'start')*1000), end:Math.round(number(x.end,'end')*1000), text};
+      // WhisperX leaves words empty when a segment could not be aligned.
+      if (Array.isArray(x.words) ? x.words.length : x.words !== undefined)
+        cue.words = Array.isArray(x.words) ? x.words.map(word) : x.words;
+      return [cue];
+    });
+  }
+  // Give each word to the segment that contains its midpoint, or else the nearest one.
+  function attach(cues, words) {
+    for (const w of words) {
+      if (!Number.isFinite(w?.start) || !Number.isFinite(w?.end)) continue;
+      const mid = (w.start + w.end) * 500;
+      let best = cues[0];
+      for (const c of cues) {
+        const d = mid < c.start ? c.start - mid : mid > c.end ? mid - c.end : 0;
+        const e = mid < best.start ? best.start - mid : mid > best.end ? mid - best.end : 0;
+        if (d < e) best = c;
+      }
+      (best.words ??= []).push(w);
+    }
+  }
+  // Word-only output: recover punctuation from the full text, then start a new segment
+  // after a sentence ends or the speaker pauses.
+  function fromWords(words, text) {
+    words.forEach((w,i) => {
+      if (typeof w?.word !== 'string' || !Number.isFinite(w.start) || !Number.isFinite(w.end))
+        fail((i+1)+'번 단어의 word, start, end 값을 확인하세요.');
+    });
+    let surface = words.map(w => w.word.trim());
+    if (typeof text === 'string') {
+      const spelled = [];
+      let at = 0;
+      for (const w of words) {
+        const want = letters(w.word);
+        let from = at, got = '';
+        while (at < text.length && got.length < want.length) got += letters(text[at++]);
+        while (at < text.length && !/[\s\p{L}\p{N}]/u.test(text[at])) at++;
+        if (got !== want) { spelled.length = 0; break; }
+        spelled.push(text.slice(from, at).trim());
+      }
+      if (spelled.length === words.length) surface = spelled;
+    }
+    const cues = [];
+    let group = [];
+    words.forEach((w,i) => {
+      group.push(i);
+      const next = words[i+1];
+      if (next && !/[.?!…。？！]["”’)]?$/u.test(surface[i]) && next.start*1000 - w.end*1000 < GAP) return;
+      const start = Math.round(words[group[0]].start*1000);
+      cues.push({start, end:Math.max(start+1, Math.round(w.end*1000)),
+        text:group.map(j => surface[j]).join(' '), words:group.map(j => words[j])});
+      group = [];
+    });
+    return cues;
+  }
+  // whisper.cpp writes offsets in ms. With -ojf, tokens that begin with a space start a
+  // word; bracketed special tokens such as [_BEG_] and [_TT_50] are timing markers.
+  function transcription(list) {
+    return list.flatMap((x,i) => {
+      const text = typeof x?.text === 'string' ? x.text.trim() : fail((i+1)+'번 text 누락');
+      if (!text) return [];
+      const ms = key => Number.isFinite(x.offsets?.[key]) ? Math.round(x.offsets[key]) :
+        typeof x.timestamps?.[key] === 'string' ? clock(x.timestamps[key]) : fail((i+1)+'번 offsets 값을 확인하세요.');
+      const cue = {start:ms('from'), end:ms('to'), text};
+      const words = [];
+      for (const t of Array.isArray(x.tokens) ? x.tokens : []) {
+        if (typeof t?.text !== 'string' || /^\[_[^\]]*\]$/.test(t.text)) continue;
+        if (!Number.isFinite(t.offsets?.from) || !Number.isFinite(t.offsets?.to)) { words.length = 0; break; }
+        const [from, to] = [t.offsets.from/1000, t.offsets.to/1000];
+        if (!words.length || /^\s/.test(t.text)) words.push({word:t.text, start:from, end:to});
+        else { words.at(-1).word += t.text; words.at(-1).end = to; }
+      }
+      if (words.length) cue.words = words;
+      return [cue];
+    });
+  }
   function parse(raw) {
     const s = raw.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').trim();
     let cues;
     if (/^</.test(s) && /<sync\b/i.test(s)) cues = smi(s);
-    else if (/^[{[]/.test(s)) {
-      const json = JSON.parse(s);
-      const segments = Array.isArray(json) ? json : json?.segments;
-      if (!Array.isArray(segments)) fail('Whisper segments 배열이 필요합니다.');
-      cues = segments.map((x,i) => ({
-        start: Math.round(number(x.start,'start')*1000),
-        end: Math.round(number(x.end,'end')*1000),
-        text: typeof x.text === 'string' ? x.text.trim() : fail((i+1)+'번 text 누락'),
-        ...(x.words === undefined ? {} : {words:x.words})
-      }));
-    } else {
+    else if (/^[{[]/.test(s)) cues = whisper(s);
+    else {
       const blocks = s.split(/\n[ \t]*\n+/);
       if (/^WEBVTT(?:\s|$)/.test(s)) {
         if (blocks.shift().includes('-->')) fail('WEBVTT 헤더 뒤에 빈 줄을 넣어 주세요.');
@@ -249,26 +350,30 @@ const Jamak = (() => {
     return screens;
   }
   const wrap = (text, width, rows=1) => layout(text, width, rows).flat();
-  // Only trust a word track when the whole segment matches. Use the next word's
-  // start as the changeover so the outer interval and continuity are preserved.
+  // Trust a word track only when its letters and digits spell the segment text. Each
+  // cut is the next word's start, or the previous word's end when the aligner gave no
+  // start (WhisperX numbers), so the outer interval and continuity are preserved.
   function wordCuts(c,groups) {
     if (!Array.isArray(c.words) || !c.words.length) return null;
-    const clean=s=>s.replace(/\s/gu,'');
-    const starts=new Map();
-    let phrase='', previous=c.start;
+    const time = v => v === undefined ? undefined : Number.isFinite(v) ? Math.round(v*1000) : NaN;
+    const starts = new Map();
+    let phrase = '', latest = -Infinity, previous;
     for (const w of c.words) {
-      if (!w || typeof w.word!=='string' || !clean(w.word) ||
-          !Number.isFinite(w.start) || !Number.isFinite(w.end)) return null;
-      const a=Math.round(w.start*1000), b=Math.round(w.end*1000);
-      if (a<previous || b<=a || b>c.end) return null;
-      starts.set(phrase.length,a);
-      phrase+=clean(w.word);
-      previous=b;
+      if (!w || typeof w.word !== 'string') return null;
+      const a = time(w.start), b = time(w.end);
+      if (Number.isNaN(a) || Number.isNaN(b) || a !== undefined && b !== undefined && b < a) return null;
+      if (a !== undefined) { if (a < latest) return null; latest = a; }
+      if (letters(w.word)) {
+        const cut = a ?? previous;
+        if (cut !== undefined) starts.set(phrase.length, cut);
+        phrase += letters(w.word);
+      }
+      previous = b ?? previous;
     }
-    if (phrase!==clean(c.text)) return null;
-    let pos=0;
-    const cuts=groups.slice(0,-1).map(g=>{pos+=clean(g).length;return starts.get(pos);});
-    return cuts.every(Number.isSafeInteger) ? cuts : null;
+    if (phrase !== letters(c.text)) return null;
+    let pos = 0, last = c.start;
+    const cuts = groups.slice(0,-1).map(g => { pos += letters(g).length; return starts.get(pos); });
+    return cuts.every(t => Number.isSafeInteger(t) && t > last && t < c.end && (last = t)) ? cuts : null;
   }
   function convert(cues, {width=18,rows=2,offset=0,rate=1,keep=false,trim=false}={}) {
     if (!Number.isInteger(width) || width<4 || width>80) fail('한 줄은 4~80자로 지정하세요.');
