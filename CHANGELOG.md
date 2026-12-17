@@ -1,6 +1,6 @@
 # Changes
 
-## 0.3.1 (unreleased)
+## 0.3.1
 
 - Pauses between words lower the cost of breaking there, so Whisper output without punctuation changes screens where the speaker stopped (#6).
 - A counted number stays with the next one: `3장 16절`, `11시 30분`, `12월 17일` (#5).
