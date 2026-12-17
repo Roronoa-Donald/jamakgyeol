@@ -102,3 +102,22 @@ test('CLI reads whisper.cpp JSON', t => {
   assert.match(r.stdout, /word timing: 2/);
   assert.deepEqual(rows(J.parse(fs.readFileSync(out, 'utf8'))), expected);
 });
+
+test('pauses between words make cheaper break points (#6)', () => {
+  // Whisper output without punctuation; the speaker pauses 0.8 s before "다 같이".
+  const timing = [['오늘',0,0.3],['본문은',0.35,0.8],['요한복음',0.85,1.4],['3장',1.45,1.7],['16절',1.75,2.1],
+    ['말씀입니다',2.15,2.9],['다',3.7,3.8],['같이',3.85,4.1],['한',4.15,4.25],['목소리로',4.3,4.8],['읽겠습니다',4.85,5.6]];
+  const text = timing.map(w => w[0]).join(' ');
+  const cues = J.parse(JSON.stringify({text, words:timing.map(([word, start, end]) => ({word, start, end}))}));
+  // v0.3.0 at 18x1: [오늘 본문은 요한복음] [3장 16절 말씀입니다 다 같이] [한 목소리로 읽겠습니다]
+  assert.deepEqual(rows(J.convert(cues, {width:18, rows:1}).cues), [
+    [0, 1450, '오늘 본문은 요한복음'], [1450, 3700, '3장 16절 말씀입니다'], [3700, 5600, '다 같이 한 목소리로 읽겠습니다']]);
+  for (const width of [12, 16, 18, 20])
+    assert.deepEqual(J.convert(cues, {width, rows:2}).cues.map(c => c.start), [0, 3700], 'width ' + width);
+  // Without timing the same text has no reason to break there.
+  assert.notDeepEqual(J.convert([{start:0, end:5600, text}], {width:18, rows:1}).cues.map(c => c.text)[1], '3장 16절 말씀입니다');
+  // A pause never splits an auxiliary verb from its verb.
+  const aux = J.parse(JSON.stringify({segments:[{start:0, end:3, text:'고기를 노릇하게 볶아 줍니다', words:[
+    {word:'고기를', start:0, end:0.5}, {word:'노릇하게', start:0.6, end:1.2}, {word:'볶아', start:1.3, end:1.6}, {word:'줍니다', start:2.6, end:3}]}]}));
+  assert.ok(J.convert(aux, {width:10, rows:1}).cues.some(c => c.text.includes('볶아 줍니다')));
+});

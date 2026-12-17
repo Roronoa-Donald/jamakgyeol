@@ -259,7 +259,7 @@ const Jamak = (() => {
   // words. a is the text before the gap, b the text after it. Lower is a better break.
   const UNIT = /^(?:명|개|원|년|월|일|분|초|회|시|대|시간|배|살|번|장|권|층|호|가지|주|억|만|천|백|조|퍼센트|kg|km|cm|mm|m|g|GB|MB|%)/iu;
   // Determiners, native numerals and short adverbs that belong to the next word.
-  const MODIFIER = /(?:^|\s)(?:새|각|두|세|네|한|몇|이|그|저|첫|모든|어느|무슨|매|총|약|단|딱|및|안|못|잘|더|꼭|좀|제|저희|이런|그런|저런|어떤|여러|온갖|맨|다섯|여섯|일곱|여덟|아홉|열|열한|열두|스무|무려|최대|최소)$/u;
+  const MODIFIER = /(?:^|\s)(?:새|각|두|세|네|한|몇|이|그|저|첫|다|모든|어느|무슨|매|총|약|단|딱|및|안|못|잘|더|꼭|좀|제|저희|이런|그런|저런|어떤|여러|온갖|맨|다섯|여섯|일곱|여덟|아홉|열|열한|열두|스무|무려|최대|최소)$/u;
   // A dependent noun (수, 것, 때, 데 …) with an optional particle cannot open a line.
   const DEPENDENT = /^(?:수|것|거|게|걸|건|겁니다|데|때|줄|적|리|뿐|듯|척|채|만큼|대로|뻔|지|중|등|때문)(?:들)?(?:이|가|은|는|을|를|도|만|에|에서|에는|엔|으로|로|이다|입니다|이에요|예요|이죠|죠|라고|라고는|이라고|부터|까지|이나|밖에|처럼|요)?(?:\s|$|[,.?!…])/u;
   const ADNOMINAL = /(?:있는|없는|하는|되는|않는|같은|싶은|라는|다는|이라는|던)$/u;
@@ -305,17 +305,23 @@ const Jamak = (() => {
     return 13;
   }
   // Lay text out in screens of up to `rows` lines. A screen break costs more than a line
-  // break, so a screen tends to end where a sentence or clause does.
-  const LINE = 22, SCREEN = 30;
-  function layout(text, width, rows=1) {
+  // break, so a screen tends to end where a sentence or clause does. `gaps` maps the
+  // letter offset where a word starts to the silence before it in ms: a pause of 0.2 s
+  // starts to lower the cost of breaking there, and 1 s or more lowers it by PAUSE.
+  const LINE = 22, SCREEN = 30, PAUSE = 20;
+  function layout(text, width, rows=1, gaps) {
     const units = glyphs(line(text));
     const n = units.length;
     const ink = new Int32Array(n+1);
     units.forEach((u,i) => { ink[i+1] = ink[i] + (u===' ' ? 0 : 1); });
+    const spelled = new Int32Array(n+1);
+    units.forEach((u,i) => { spelled[i+1] = spelled[i] + letters(u).length; });
     const edge = new Float64Array(n+1);
     for (let j=1; j<n; j++) if (units[j-1]!==' ') {
       const k = units[j]===' ' ? j+1 : j;
       edge[j] = penalty(units.slice(Math.max(0,j-8),j).join(''), units.slice(k,k+8).join('')) + (k===j ? 240 : 0);
+      const pause = k>j && gaps?.get(spelled[k]);
+      if (pause > 200) edge[j] -= PAUSE*Math.min(1, (pause-200)/800);
     }
     const memo = [];
     const lines = i => {
@@ -355,10 +361,10 @@ const Jamak = (() => {
   // Trust a word track only when its letters and digits spell the segment text. Each
   // cut is the next word's start, or the previous word's end when the aligner gave no
   // start (WhisperX numbers), so the outer interval and continuity are preserved.
-  function wordCuts(c,groups) {
+  function wordTrack(c) {
     if (!Array.isArray(c.words) || !c.words.length) return null;
     const time = v => v === undefined ? undefined : Number.isFinite(v) ? Math.round(v*1000) : NaN;
-    const starts = new Map();
+    const starts = new Map(), gaps = new Map();
     let phrase = '', latest = -Infinity, previous;
     for (const w of c.words) {
       if (!w || typeof w.word !== 'string') return null;
@@ -368,11 +374,14 @@ const Jamak = (() => {
       if (letters(w.word)) {
         const cut = a ?? previous;
         if (cut !== undefined) starts.set(phrase.length, cut);
+        if (a !== undefined && previous !== undefined) gaps.set(phrase.length, a - previous);
         phrase += letters(w.word);
       }
       previous = b ?? previous;
     }
-    if (phrase !== letters(c.text)) return null;
+    return phrase === letters(c.text) ? {starts, gaps} : null;
+  }
+  function wordCuts({starts}, c, groups) {
     let pos = 0, last = c.start;
     const cuts = groups.slice(0,-1).map(g => { pos += letters(g).length; return starts.get(pos); });
     return cuts.every(t => Number.isSafeInteger(t) && t > last && t < c.end && (last = t)) ? cuts : null;
@@ -389,8 +398,9 @@ const Jamak = (() => {
       if (start<0 || end<=start || !Number.isSafeInteger(end)) fail((i+1)+'번 시간 보정 범위 초과');
       if (start<latest && !trim) warnings.push((i+1)+'번 원본이 앞 자막과 겹칩니다.');
       latest = Math.max(latest,end);
-      const groups = keep ? [c.text] : layout(c.text,width,rows).map(s=>s.join('\n'));
-      const cuts=groups.length>1 ? wordCuts(c,groups) : null;
+      const track = keep ? null : wordTrack(c);
+      const groups = keep ? [c.text] : layout(c.text,width,rows,track?.gaps).map(s=>s.join('\n'));
+      const cuts = groups.length>1 && track ? wordCuts(track,c,groups) : null;
       if (groups.length>1) {
         if(cuts) timed++;
         else {
