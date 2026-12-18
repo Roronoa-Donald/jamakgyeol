@@ -30,7 +30,13 @@ Choose 4–80 grapheme clusters per line and one or two lines per cue. Use **원
 
 ## CLI
 
-Run from the project root with Node.js 20 or later. The output extension (`.srt`, `.vtt`, `.smi`) selects the format. Existing output files are never overwritten by the CLI.
+With Node.js 20 or later, run it without installing:
+
+```sh
+npx jamakgyeol input.json output.srt --width 16
+```
+
+From a clone, run `node cli.js` in the project root. The output extension (`.srt`, `.vtt`, `.smi`) selects the format. Existing output files are never overwritten by the CLI.
 
 ```sh
 node cli.js examples/words.json output.srt --width 7 --rows 1

@@ -56,7 +56,13 @@ Whisper는 말한 구간을 통째로 한 자막으로 냅니다. [가상 예제
 
 ## 명령줄과 라이브러리
 
-Node.js 20 이상에서 저장소 루트를 열고 실행합니다. 외부 패키지는 없습니다.
+Node.js 20 이상이면 설치 없이 바로 쓸 수 있습니다. 외부 패키지는 없습니다.
+
+```sh
+npx jamakgyeol 자막.json 결과.srt --width 16
+```
+
+저장소를 받았다면 루트에서 `node cli.js`로 같은 명령을 실행합니다.
 
 ```sh
 node cli.js examples/words.json result.srt --width 7 --rows 1
