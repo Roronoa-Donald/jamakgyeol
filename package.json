@@ -1,12 +1,37 @@
 {
   "name": "jamakgyeol",
   "version": "0.3.1",
-  "private": true,
   "license": "MIT",
-  "repository": "github:next9112me-png/jamakgyeol",
   "description": "Local Korean subtitle segmentation and timing tools for SRT, WebVTT, SMI and Whisper JSON",
+  "keywords": [
+    "subtitle",
+    "korean",
+    "srt",
+    "webvtt",
+    "smi",
+    "whisper",
+    "caption",
+    "hangul",
+    "cli"
+  ],
+  "homepage": "https://next9112me-png.github.io/jamakgyeol/",
+  "bugs": "https://github.com/next9112me-png/jamakgyeol/issues",
+  "repository": "github:next9112me-png/jamakgyeol",
   "main": "core.js",
-  "bin": { "jamakgyeol": "cli.js" },
-  "engines": { "node": ">=20" },
-  "scripts": { "test": "node --test", "bundle": "node bundle.js" }
+  "bin": {
+    "jamakgyeol": "cli.js"
+  },
+  "files": [
+    "core.js",
+    "cli.js",
+    "docs/README.en.md",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test",
+    "bundle": "node bundle.js"
+  }
 }
