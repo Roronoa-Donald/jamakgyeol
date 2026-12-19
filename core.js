@@ -426,7 +426,8 @@ const Jamak = (() => {
         const finish = j===groups.length-1 ? end : cuts ?
           Math.round(cuts[j]*rate)+offset : start + Math.round((end-start)*(done/total));
         if (finish<=cursor) fail((i+1)+'번 구간이 너무 짧습니다. 원문 유지를 선택하세요.');
-        result.push({start:cursor,end:finish,text:g});
+        // `source` (non-enumerable) points back at the input cue, for the UI's line report.
+        result.push(Object.defineProperty({start:cursor,end:finish,text:g},'source',{value:i}));
         cursor=finish;
       });
     }
@@ -453,6 +454,31 @@ const Jamak = (() => {
     });
     return {cues:result,warnings,timed,estimated,trimmed,extended};
   }
-  return {decode,parse,format,convert,wrap,stamp,clock};
+  // A prefilled GitHub issue for one badly broken line. Only the one source sentence and
+  // how it was split go in; nothing is sent, the caller just opens the URL.
+  const REPO = 'https://github.com/next9112me-png/jamakgyeol/issues/new';
+  function clip(s, max) {
+    const g = glyphs(s);
+    return g.length > max ? g.slice(0,max).join('').trimEnd()+'…' : s;
+  }
+  function report({source, parts, picked=0, width, rows, keep=false, words=false, version=''}) {
+    const text = clip(String(source).trim(), 400);
+    const shown = parts.slice(0,12).map((p,i) =>
+      (i===picked ? '* ' : '  ')+'['+(i+1)+'] '+clip(p,120).replace(/\n/g,'\n      '));
+    if (parts.length > shown.length) shown.push('  … 외 '+(parts.length-shown.length)+'개');
+    if (picked < shown.length) shown.push('(* 고른 자막)');
+    const fields = [
+      ['source', '원문 문장', text],
+      ['result', '자막결이 나눈 결과', shown.join('\n')],
+      ['settings', '설정', keep ? '원문 줄바꿈 유지' :
+        '한 줄 '+width+'자 · 화면당 '+rows+'줄 · 단어 시각 '+(words ? '있음' : '없음')],
+    ];
+    if (version) fields.push(['version', '버전', version]);
+    const title = '줄바꿈 신고: '+clip(text.replace(/\s+/g,' '), 30);
+    const query = [['template','linebreak.yml'],['title',title],...fields.map(([id,,v])=>[id,v])]
+      .map(([k,v]) => k+'='+encodeURIComponent(v)).join('&');
+    return {title, fields:fields.map(([id,label,value])=>({id,label,value})), url:REPO+'?'+query};
+  }
+  return {decode,parse,format,convert,wrap,stamp,clock,report};
 })();
 if (typeof module !== 'undefined') module.exports = Jamak;

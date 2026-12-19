@@ -43,7 +43,7 @@
 <p>+300은 자막을 0.3초 늦춥니다. 배율을 먼저 적용합니다. 겹침 정리는 앞 자막을 다음 자막이 시작할 때 끝냅니다. 최소 표시를 1000으로 두면 짧은 자막을 1초까지 늘리되 다음 자막과 겹치지 않게 합니다.</p>
 </section>
 <section>
-<div class="tools"><h2>미리보기</h2><div class="push"></div><button id="remove" hidden>닫기</button><button id="attach">영상 열기</button></div>
+<div class="tools"><h2>미리보기</h2><div class="push"></div><button id="flag" disabled title="고른 자막 한 개의 줄바꿈을 신고합니다">이 줄 이상해요</button><button id="remove" hidden>닫기</button><button id="attach">영상 열기</button></div>
 <input type="file" id="videoFile" accept="video/*" hidden>
 <div id="stage"><video id="video" hidden controls playsinline></video>
 <div id="caption"></div><span id="index"></span></div>
@@ -53,6 +53,13 @@
 <p>구간을 누르면 해당 자막으로 이동합니다. 단어 시각이 맞으면 그대로 쓰고, 없거나 맞지 않으면 글자 수로 시간을 나눕니다. 음성은 분석하지 않습니다.</p>
 </section>
 </main>
+<dialog id="report" aria-labelledby="reportTitle">
+<h2 id="reportTitle" tabindex="-1" autofocus>줄바꿈 신고</h2>
+<p>아래 내용만 담아 GitHub 새 이슈 작성 창을 새 창으로 엽니다. 자동으로 보내지 않으며, 등록 전에 고치거나 지울 수 있습니다. 파일의 다른 자막과 영상은 담기지 않습니다.</p>
+<dl id="reportFields"></dl>
+<p class="note">GitHub 계정이 필요합니다. 개인정보나 미공개 대본이면 문장을 바꿔 적어 주세요.</p>
+<div class="tools actions"><div class="push"></div><button id="reportClose">닫기</button><a id="reportGo" class="primary button" target="_blank" rel="noopener noreferrer">GitHub에서 이슈 쓰기 ↗</a></div>
+</dialog>
 <footer>자막결 &nbsp; v0.3.1 &nbsp; · &nbsp; UTF-8·CP949 일반 텍스트 &nbsp; · &nbsp; 새로고침 전에 결과를 저장하세요.</footer>
 <script src="core.js"></script>
 <script src="ui.js"></script>

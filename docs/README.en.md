@@ -24,7 +24,7 @@ The [whisper.cpp](../examples/whispercpp.json), [WhisperX](../examples/whisperx.
 
 ## Browser
 
-Open the downloaded HTML in a modern browser, or open `index.html` from the extracted source tree. The interface is in Korean. Use **파일 열기** to load captions, **영상 열기** to preview a local video, and **자막 저장** to save. Click a cue to seek. Files stay in the browser. Save before closing.
+Open the downloaded HTML in a modern browser, or open `index.html` from the extracted source tree. The interface is in Korean. Use **파일 열기** to load captions, **영상 열기** to preview a local video, and **자막 저장** to save. Click a cue to seek. Files stay in the browser. Save before closing. If a cue reads badly, select it and press **이 줄 이상해요** ("this line looks wrong"): it shows the one sentence, its split and the width/rows settings, then opens a prefilled GitHub issue in a new window. Nothing is sent until you submit it there.
 
 Choose 4–80 grapheme clusters per line and one or two lines per cue. Use **원문 줄바꿈 유지** to keep existing line breaks. Positive offsets delay captions. To correct drift, a rate of 1.01 moves 100 seconds to 101 seconds before applying the offset. Tick **겹침 정리** (or pass `--trim`) to end each cue where the next one starts. Set **최소 표시** (or `--min-duration 1000`) to lengthen cues shorter than that many milliseconds into the silence after them, never past the start of the next cue.
 

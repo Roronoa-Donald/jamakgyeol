@@ -1,7 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const raw = $('raw'), sample = raw.value, video = $('video'), list = $('list');
-let fileName = 'rain.srt', videoURL, output=[], selected=-1, timer;
+let fileName = 'rain.srt', videoURL, input=[], output=[], selected=-1, timer, opts={};
 function show(index, follow=false) {
   if (index===selected) return;
   list.children[selected]?.classList.remove('active');
@@ -11,6 +11,7 @@ function show(index, follow=false) {
   if (row && follow) list.scrollTop=row.offsetTop-list.firstElementChild.offsetTop;
   $('caption').textContent=output[index]?.text || '';
   $('index').textContent=index<0 ? '' : String(index+1).padStart(2,'0')+' / '+output.length;
+  $('flag').disabled=index<0;
 }
 function sync(){
   if(video.hidden) return;
@@ -29,7 +30,7 @@ function error(message){
   $('status').className='error';
   $('save').disabled=true;
   $('warnings').hidden=true;
-  output=[];
+  input=output=[];
   list.replaceChildren();
   show(-1);
 }
@@ -38,11 +39,11 @@ function redraw(){
   $('width').disabled=$('rows').disabled=$('keep').checked;
   try {
     const source=Jamak.parse(raw.value);
-    const opts={keep:$('keep').checked,trim:$('trim').checked};
+    opts={keep:$('keep').checked,trim:$('trim').checked};
     for(const k of ['width','rows','offset','rate','minDuration']) opts[k]=$(k).value==='' ? NaN : Number($(k).value);
     if(opts.keep) {opts.width=18;opts.rows=2;}
     const result=Jamak.convert(source,opts);
-    output=result.cues;
+    input=source;output=result.cues;
     const fragment=document.createDocumentFragment();
     output.forEach((cue,i)=>{
       const button=document.createElement('button');
@@ -116,6 +117,23 @@ $('save').onclick=()=>{
   a.href=url; a.download=fileName.replace(/\.[^.]+$/,'')+'.jamak.'+kind;
   a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
 };
+// Line report: show exactly what goes into the GitHub issue URL, then open it only on click.
+$('flag').onclick=()=>{
+  const cue=output[selected];
+  if(!cue) return;
+  const parts=output.filter(c=>c.source===cue.source);
+  const r=Jamak.report({source:input[cue.source].text,parts:parts.map(c=>c.text),picked:parts.indexOf(cue),
+    width:opts.width,rows:opts.rows,keep:opts.keep,words:input[cue.source].words!==undefined,
+    version:'웹 앱 '+(document.querySelector('footer').textContent.match(/v[\d.]+/)||[''])[0]});
+  $('reportFields').replaceChildren(...[{label:'제목',value:r.title},...r.fields].flatMap(f=>{
+    const dt=document.createElement('dt'), dd=document.createElement('dd');
+    dt.textContent=f.label;dd.textContent=f.value;return [dt,dd];
+  }));
+  $('reportGo').href=r.url;
+  $('report').showModal();
+};
+$('reportClose').onclick=()=>$('report').close();
+$('reportGo').onclick=()=>setTimeout(()=>$('report').close(),0);
 $('attach').onclick=()=>$('videoFile').click();
 function detach(){
   video.pause();video.removeAttribute('src');video.load();

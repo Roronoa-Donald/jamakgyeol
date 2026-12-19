@@ -1,0 +1,39 @@
+name: 줄바꿈 신고 · Line break report
+description: 한 문장이 어색하게 나뉘었을 때. 웹 앱의 "이 줄 이상해요" 단추가 이 양식을 채워 엽니다.
+title: "줄바꿈 신고: "
+labels: [korean-linebreak]
+body:
+  - type: markdown
+    attributes:
+      value: 문장 하나만 올려 주세요. 실제 고객 대본·개인정보라면 뜻이 같은 다른 문장으로 바꿔 적어도 됩니다. One sentence only; feel free to paraphrase private text.
+  - type: textarea
+    id: source
+    attributes:
+      label: 원문 문장 · Source sentence
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 자막결이 나눈 결과 · How Jamakgyeol split it
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 이렇게 나뉘면 좋겠어요 · Expected split
+      description: 어디서 끊기면 자연스러운지, 왜 어색한지 한두 줄이면 충분합니다.
+      placeholder: "비가 그친 오후,\n창문 너머로 골목의 소리가"
+    validations:
+      required: true
+  - type: input
+    id: settings
+    attributes:
+      label: 설정 · Settings
+      placeholder: "한 줄 18자 · 화면당 2줄 · 단어 시각 없음"
+  - type: input
+    id: version
+    attributes:
+      label: 버전 · Version
+      placeholder: "웹 앱 v0.3.1 / CLI 0.3.1"
