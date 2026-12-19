@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const {parseArgs} = require('node:util');
 const {extname} = require('node:path');
 const J = require('./core');
-const usage = 'node cli.js INPUT OUTPUT.srt|.vtt|.smi [--width 18] [--rows 2] [--offset=-250] [--rate 1] [--keep] [--trim] [--min-duration 1000]';
+const usage = 'jamakgyeol INPUT OUTPUT.srt|.vtt|.smi [--width 18] [--rows 2] [--offset=-250] [--rate 1] [--keep] [--trim] [--min-duration 1000]';
 try {
   const {values:v, positionals:[src,dest,...extra]} = parseArgs({
     allowPositionals:true,

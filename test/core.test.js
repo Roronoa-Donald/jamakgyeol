@@ -58,3 +58,9 @@ test('CLI refuses to overwrite a destination',t=>{
   assert.equal(J.parse(fs.readFileSync(out,'utf8'))[0].start,100);
   assert.equal(run().status,1);
 });
+
+test('CLI help starts with the installed command name', () => {
+  const out = spawnSync(process.execPath, [path.join(__dirname, '../cli.js'), '--help'], {encoding:'utf8'});
+  assert.equal(out.status, 0);
+  assert.match(out.stdout, /^jamakgyeol INPUT OUTPUT\.srt\|\.vtt\|\.smi /);
+});
