@@ -1,5 +1,12 @@
 # Changes
 
+## 0.3.2 (unreleased)
+
+- 이 줄 이상해요: select a cue in the web app and report its line breaks. A dialog shows exactly what goes in (that one source sentence, how it was split, width and rows, whether word timing was present), then opens a prefilled GitHub issue in a new window. Nothing is sent automatically and no other cue or the video is included.
+- A 줄바꿈 신고 (line break report) issue form for those reports.
+- `jamakgyeol --help` now starts with the installed command name instead of `node cli.js`.
+- README opens with a one-line English summary.
+
 ## 0.3.1
 
 - Pauses between words lower the cost of breaking there, so Whisper output without punctuation changes screens where the speaker stopped (#6).
