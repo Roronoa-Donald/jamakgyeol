@@ -1,5 +1,7 @@
 # 자막결 · Jamakgyeol
 
+> **English:** Offline Korean subtitle editor and CLI. Re-splits Whisper JSON (openai/whisper, OpenAI API, whisper.cpp, WhisperX), SRT, WebVTT and SMI into readable Korean cues, breaking where the speaker pauses and timing each new cue from Whisper's word timestamps. Runs in the browser with no upload. [Read the English guide →](docs/README.en.md)
+
 한국어 자막을 읽기 좋은 길이로 나누고 영상에 맞춰 시간을 조정하는 오프라인 도구입니다. SRT, WebVTT, SMI(SAMI), Whisper JSON을 읽고 SRT, WebVTT, SMI로 저장합니다. Whisper JSON은 openai/whisper, OpenAI API(`verbose_json`), whisper.cpp, WhisperX, faster-whisper 계열 출력을 그대로 받습니다. 오래된 CP949(EUC-KR) 자막 파일도 그대로 열 수 있습니다.
 
 **[브라우저에서 바로 열기](https://next9112me-png.github.io/jamakgyeol/)** · [단일 HTML 다운로드](https://github.com/next9112me-png/jamakgyeol/releases/latest/download/jamakgyeol.html) · [English](docs/README.en.md) · [예제](examples) · [기여 방법](CONTRIBUTING.md)
